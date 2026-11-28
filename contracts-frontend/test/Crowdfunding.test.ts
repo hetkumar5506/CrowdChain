@@ -17,7 +17,13 @@ describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
   beforeEach(async function () {
     [owner, contributor1, contributor2, nonOwner] = await ethers.getSigners();
     const CrowdfundingFactory = await ethers.getContractFactory("Crowdfunding");
-    crowdfunding = (await CrowdfundingFactory.deploy(GOAL, DURATION_DAYS)) as unknown as Crowdfunding;
+    crowdfunding = (await CrowdfundingFactory.deploy(
+      owner.address,
+      "Test Campaign",
+      "Test Description",
+      GOAL,
+      DURATION_DAYS
+    )) as unknown as Crowdfunding;
     await crowdfunding.waitForDeployment();
   });
 
@@ -38,18 +44,16 @@ describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
 
     it("Should revert if goal is 0", async function () {
       const factory = await ethers.getContractFactory("Crowdfunding");
-      await expect(factory.deploy(0n, DURATION_DAYS)).to.be.revertedWithCustomError(
-        crowdfunding,
-        "GoalMustBeGreaterThanZero"
-      );
+      await expect(
+        factory.deploy(owner.address, "Test", "Desc", 0n, DURATION_DAYS)
+      ).to.be.revertedWithCustomError(crowdfunding, "GoalMustBeGreaterThanZero");
     });
 
     it("Should revert if duration is 0", async function () {
       const factory = await ethers.getContractFactory("Crowdfunding");
-      await expect(factory.deploy(GOAL, 0n)).to.be.revertedWithCustomError(
-        crowdfunding,
-        "DurationMustBeGreaterThanZero"
-      );
+      await expect(
+        factory.deploy(owner.address, "Test", "Desc", GOAL, 0n)
+      ).to.be.revertedWithCustomError(crowdfunding, "DurationMustBeGreaterThanZero");
     });
   });
 

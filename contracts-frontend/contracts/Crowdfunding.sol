@@ -20,6 +20,9 @@ contract Crowdfunding is ReentrancyGuard {
     error RefundNotAvailable();
     error NoContributionToRefund();
 
+    string public title;
+    string public description;
+
     address public immutable owner;
     uint256 public immutable goal;      // in wei
     uint256 public immutable deadline;  // unix timestamp
@@ -32,7 +35,7 @@ contract Crowdfunding is ReentrancyGuard {
     event ContributionReceived(address indexed contributor, uint256 amount, uint256 totalRaised);
     event FundsWithdrawn(address indexed owner, uint256 amount);
     event RefundClaimed(address indexed contributor, uint256 amount);
-    event CampaignCreated(address indexed owner, uint256 goal, uint256 deadline);
+    event CampaignCreated(address indexed owner, string title, uint256 goal, uint256 deadline);
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert OnlyOwner();
@@ -40,18 +43,29 @@ contract Crowdfunding is ReentrancyGuard {
     }
 
     /// @notice Initializes the crowdfunding campaign parameters
+    /// @param _creator Address of the campaign creator who receives disbursed funds
+    /// @param _title Title of the campaign
+    /// @param _description Description of the campaign
     /// @param _goalInWei Target funding threshold in wei
     /// @param _durationInDays Duration of the funding window in days
-    constructor(uint256 _goalInWei, uint256 _durationInDays) {
+    constructor(
+        address _creator,
+        string memory _title,
+        string memory _description,
+        uint256 _goalInWei,
+        uint256 _durationInDays
+    ) {
         if (_goalInWei == 0) revert GoalMustBeGreaterThanZero();
         if (_durationInDays == 0) revert DurationMustBeGreaterThanZero();
 
-        owner = msg.sender;
+        owner = _creator == address(0) ? msg.sender : _creator;
+        title = bytes(_title).length == 0 ? "CrowdChain Vault" : _title;
+        description = _description;
         goal = _goalInWei;
         deadline = block.timestamp + (_durationInDays * 1 days);
         withdrawn = false;
 
-        emit CampaignCreated(owner, goal, deadline);
+        emit CampaignCreated(owner, title, goal, deadline);
     }
 
     /// @notice Contributes ETH to the campaign vault

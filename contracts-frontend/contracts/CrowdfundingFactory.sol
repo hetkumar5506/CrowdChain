@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import "./Crowdfunding.sol";
+
+/// @title CrowdfundingFactory
+/// @notice Autonomous factory contract enabling anyone to deploy and index new crowdfunding campaigns
+/// @dev Stores deployed campaigns and indexes them by creator
+contract CrowdfundingFactory {
+    struct CampaignInfo {
+        address campaignAddress;
+        address creator;
+        string title;
+        string description;
+        uint256 goal;
+        uint256 durationDays;
+        uint256 createdAt;
+    }
+
+    CampaignInfo[] public campaigns;
+    mapping(address => address[]) public creatorCampaigns;
+
+    event CampaignDeployed(
+        address indexed campaignAddress,
+        address indexed creator,
+        string title,
+        uint256 goal,
+        uint256 durationDays,
+        uint256 createdAt
+    );
+
+    /// @notice Deploys a new Crowdfunding campaign instance
+    /// @param _title Title of the campaign
+    /// @param _description Purpose and summary of the campaign
+    /// @param _goalInWei Funding target in wei
+    /// @param _durationInDays Number of days the campaign will accept pledges
+    /// @return newCampaign Address of the newly deployed Crowdfunding contract
+    function createCampaign(
+        string memory _title,
+        string memory _description,
+        uint256 _goalInWei,
+        uint256 _durationInDays
+    ) external returns (address newCampaign) {
+        Crowdfunding campaign = new Crowdfunding(
+            msg.sender,
+            _title,
+            _description,
+            _goalInWei,
+            _durationInDays
+        );
+
+        address campaignAddr = address(campaign);
+
+        CampaignInfo memory info = CampaignInfo({
+            campaignAddress: campaignAddr,
+            creator: msg.sender,
+            title: _title,
+            description: _description,
+            goal: _goalInWei,
+            durationDays: _durationInDays,
+            createdAt: block.timestamp
+        });
+
+        campaigns.push(info);
+        creatorCampaigns[msg.sender].push(campaignAddr);
+
+        emit CampaignDeployed(
+            campaignAddr,
+            msg.sender,
+            _title,
+            _goalInWei,
+            _durationInDays,
+            block.timestamp
+        );
+
+        return campaignAddr;
+    }
+
+    /// @notice Returns the total count of deployed campaigns
+    function getCampaignCount() external view returns (uint256) {
+        return campaigns.length;
+    }
+
+    /// @notice Returns all deployed campaign records
+    function getAllCampaigns() external view returns (CampaignInfo[] memory) {
+        return campaigns;
+    }
+
+    /// @notice Returns campaign addresses deployed by a specific creator
+    /// @param _creator Address of the creator
+    function getCampaignsByCreator(address _creator) external view returns (address[] memory) {
+        return creatorCampaigns[_creator];
+    }
+
+    /// @notice Returns paginated campaign info records
+    /// @param _offset Starting index
+    /// @param _limit Maximum number of records to return
+    function getCampaignsPaginated(uint256 _offset, uint256 _limit) external view returns (CampaignInfo[] memory) {
+        uint256 total = campaigns.length;
+        if (_offset >= total) {
+            return new CampaignInfo[](0);
+        }
+
+        uint256 end = _offset + _limit;
+        if (end > total) {
+            end = total;
+        }
+
+        uint256 resultLength = end - _offset;
+        CampaignInfo[] memory result = new CampaignInfo[](resultLength);
+
+        for (uint256 i = 0; i < resultLength; i++) {
+            result[i] = campaigns[_offset + i];
+        }
+
+        return result;
+    }
+}
