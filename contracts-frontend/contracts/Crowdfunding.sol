@@ -3,31 +3,48 @@ pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/**
- * @title Simple Crowdfunding
- * @notice Single campaign crowdfunding on Ethereum (Sepolia)
- */
+/// @title CrowdChain - Non-Custodial Crowdfunding Protocol
+/// @notice Autonomous single campaign crowdfunding vault on Ethereum Sepolia
+/// @dev Implements ReentrancyGuard and Checks-Effects-Interactions pattern for all asset transfers
 contract Crowdfunding is ReentrancyGuard {
-    address public owner;
-    uint256 public goal;          // in wei
-    uint256 public deadline;      // unix timestamp
+    // Custom Errors for gas optimization
+    error OnlyOwner();
+    error GoalMustBeGreaterThanZero();
+    error DurationMustBeGreaterThanZero();
+    error CampaignEnded();
+    error MustSendETH();
+    error AlreadyWithdrawn();
+    error CannotWithdrawYet();
+    error NothingToWithdraw();
+    error TransferFailed();
+    error RefundNotAvailable();
+    error NoContributionToRefund();
+
+    address public immutable owner;
+    uint256 public immutable goal;      // in wei
+    uint256 public immutable deadline;  // unix timestamp
     uint256 public totalRaised;
     bool public withdrawn;
 
     mapping(address => uint256) public contributions;
 
+    // Events
     event ContributionReceived(address indexed contributor, uint256 amount, uint256 totalRaised);
     event FundsWithdrawn(address indexed owner, uint256 amount);
+    event RefundClaimed(address indexed contributor, uint256 amount);
     event CampaignCreated(address indexed owner, uint256 goal, uint256 deadline);
 
     modifier onlyOwner() {
-        require(msg.sender == owner, "Only owner");
+        if (msg.sender != owner) revert OnlyOwner();
         _;
     }
 
+    /// @notice Initializes the crowdfunding campaign parameters
+    /// @param _goalInWei Target funding threshold in wei
+    /// @param _durationInDays Duration of the funding window in days
     constructor(uint256 _goalInWei, uint256 _durationInDays) {
-        require(_goalInWei > 0, "Goal must be > 0");
-        require(_durationInDays > 0, "Duration must be > 0");
+        if (_goalInWei == 0) revert GoalMustBeGreaterThanZero();
+        if (_durationInDays == 0) revert DurationMustBeGreaterThanZero();
 
         owner = msg.sender;
         goal = _goalInWei;
@@ -37,10 +54,11 @@ contract Crowdfunding is ReentrancyGuard {
         emit CampaignCreated(owner, goal, deadline);
     }
 
+    /// @notice Contributes ETH to the campaign vault
     function contribute() public payable nonReentrant {
-        require(block.timestamp < deadline, "Campaign ended");
-        require(msg.value > 0, "Must send ETH");
-        require(!withdrawn, "Already withdrawn");
+        if (block.timestamp >= deadline) revert CampaignEnded();
+        if (msg.value == 0) revert MustSendETH();
+        if (withdrawn) revert AlreadyWithdrawn();
 
         contributions[msg.sender] += msg.value;
         totalRaised += msg.value;
@@ -48,25 +66,52 @@ contract Crowdfunding is ReentrancyGuard {
         emit ContributionReceived(msg.sender, msg.value, totalRaised);
     }
 
+    /// @notice Allows the campaign owner to disburse funds once target is reached
+    /// @dev Strict all-or-nothing requirement: totalRaised must meet or exceed goal
     function withdraw() external onlyOwner nonReentrant {
-        require(block.timestamp >= deadline || totalRaised >= goal, "Cannot withdraw yet");
-        require(!withdrawn, "Already withdrawn");
-        require(totalRaised > 0, "Nothing to withdraw");
+        if (totalRaised < goal) revert CannotWithdrawYet();
+        if (withdrawn) revert AlreadyWithdrawn();
+        if (totalRaised == 0) revert NothingToWithdraw();
 
         withdrawn = true;
         uint256 amount = totalRaised;
 
         (bool success, ) = owner.call{value: amount}("");
-        require(success, "Transfer failed");
+        if (!success) revert TransferFailed();
 
         emit FundsWithdrawn(owner, amount);
     }
 
-    // View helpers
+    /// @notice Allows contributors to claim a 100% refund if campaign fails to reach goal before deadline
+    function refund() external nonReentrant {
+        if (block.timestamp < deadline) revert RefundNotAvailable();
+        if (totalRaised >= goal) revert RefundNotAvailable();
+
+        uint256 contributedAmount = contributions[msg.sender];
+        if (contributedAmount == 0) revert NoContributionToRefund();
+
+        contributions[msg.sender] = 0;
+
+        (bool success, ) = msg.sender.call{value: contributedAmount}("");
+        if (!success) revert TransferFailed();
+
+        emit RefundClaimed(msg.sender, contributedAmount);
+    }
+
+    // View functions
+
+    /// @notice Returns total ETH contributed by a given address
+    /// @param _contributor Address of the backer
     function getContribution(address _contributor) external view returns (uint256) {
         return contributions[_contributor];
     }
 
+    /// @notice Returns real-time state metrics for client interfaces
+    /// @return raised Total wei deposited so far
+    /// @return goal_ Target threshold in wei
+    /// @return percentage Basis points percentage (where 10000 = 100.00%) to prevent integer truncation
+    /// @return isActive Whether the campaign is currently open for contributions
+    /// @return goalReached Whether the raised amount meets or exceeds target
     function getProgress() external view returns (
         uint256 raised,
         uint256 goal_,
@@ -81,9 +126,15 @@ contract Crowdfunding is ReentrancyGuard {
         goalReached = totalRaised >= goal;
     }
 
+    /// @notice Returns remaining seconds until deadline or 0 if expired
     function getTimeLeft() external view returns (uint256) {
         if (block.timestamp >= deadline) return 0;
         return deadline - block.timestamp;
+    }
+
+    /// @notice Checks if refund is currently open for contributors
+    function isRefundOpen() external view returns (bool) {
+        return block.timestamp >= deadline && totalRaised < goal;
     }
 
     receive() external payable {

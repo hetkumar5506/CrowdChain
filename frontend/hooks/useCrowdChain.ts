@@ -50,12 +50,18 @@ export function useCrowdChain() {
   const [contractOwner, setContractOwner] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [myContribution, setMyContribution] = useState("0");
+  const [isRefundAvailable, setIsRefundAvailable] = useState(false);
 
-  // Status & Loading
+  // Status, Loading & Transaction Feedback
   const [dataLoading, setDataLoading] = useState(true);
   const [txLoading, setTxLoading] = useState(false);
   const [txStatus, setTxStatus] = useState<string | null>(null);
   const [txType, setTxType] = useState<"info" | "success" | "error" | null>(null);
+  const [txHash, setTxHash] = useState<string | null>(null);
+
+  const isConfigured = Boolean(
+    CONTRACT_ADDRESS && CONTRACT_ADDRESS.startsWith("0x") && CONTRACT_ADDRESS.length === 42
+  );
 
   const getProvider = useCallback((): ethers.Provider => {
     if (typeof window !== "undefined" && window.ethereum) {
@@ -69,7 +75,7 @@ export function useCrowdChain() {
   }, []);
 
   const loadPublicCampaignData = useCallback(async () => {
-    if (!CONTRACT_ADDRESS) {
+    if (!isConfigured) {
       setDataLoading(false);
       return;
     }
@@ -90,14 +96,19 @@ export function useCrowdChain() {
         const raisedEther = ethers.formatEther(progress.raised);
         const goalEther = ethers.formatEther(progress.goal_);
         const pct = Number(progress.percentage);
+        const timeLeftSec = Number(timeLeftBn);
 
         setContractRaised(raisedEther);
         setContractGoal(goalEther);
         setContractPercentage(pct);
         setContractIsActive(progress.isActive);
         setContractGoalReached(progress.goalReached);
-        setContractTimeLeft(Number(timeLeftBn));
+        setContractTimeLeft(timeLeftSec);
         setContractOwner(ownerAddr);
+
+        // Check if refund condition is met
+        const refundOpen = timeLeftSec === 0 && !progress.goalReached;
+        setIsRefundAvailable(refundOpen);
 
         setDataLoading(false);
         return;
@@ -118,24 +129,26 @@ export function useCrowdChain() {
           contract.owner(),
         ]);
 
+        const timeLeftSec = Number(timeLeftBn);
         setContractRaised(ethers.formatEther(progress.raised));
         setContractGoal(ethers.formatEther(progress.goal_));
         setContractPercentage(Number(progress.percentage));
         setContractIsActive(progress.isActive);
         setContractGoalReached(progress.goalReached);
-        setContractTimeLeft(Number(timeLeftBn));
+        setContractTimeLeft(timeLeftSec);
         setContractOwner(ownerAddr);
+        setIsRefundAvailable(timeLeftSec === 0 && !progress.goalReached);
       } catch (e) {
         console.error("Browser fallback error:", e);
       }
     }
 
     setDataLoading(false);
-  }, []);
+  }, [isConfigured]);
 
   const loadUserData = useCallback(
     async (userAddress: string) => {
-      if (!CONTRACT_ADDRESS) return;
+      if (!isConfigured) return;
       const provider = getProvider();
       const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
 
@@ -150,7 +163,7 @@ export function useCrowdChain() {
         console.error("User query error:", err);
       }
     },
-    [getProvider]
+    [getProvider, isConfigured]
   );
 
   const checkNetwork = async (browserProvider: ethers.BrowserProvider) => {
@@ -211,6 +224,8 @@ export function useCrowdChain() {
     setSigner(null);
     setIsOwner(false);
     setMyContribution("0");
+    setTxStatus(null);
+    setTxHash(null);
   };
 
   const handleContribute = async (amount: string) => {
@@ -218,8 +233,8 @@ export function useCrowdChain() {
       await connectWallet();
       return;
     }
-    if (!CONTRACT_ADDRESS) {
-      alert("Contract address not configured.");
+    if (!isConfigured) {
+      alert("Contract address not configured in .env.local.");
       return;
     }
     const parsedAmount = parseFloat(amount);
@@ -230,6 +245,7 @@ export function useCrowdChain() {
 
     setTxLoading(true);
     setTxType("info");
+    setTxHash(null);
     setTxStatus("Please sign transaction in your MetaMask wallet...");
 
     try {
@@ -239,6 +255,7 @@ export function useCrowdChain() {
         value: ethers.parseEther(amount),
       });
 
+      setTxHash(tx.hash);
       setTxStatus("Transaction submitted to Sepolia mempool! Awaiting block confirmation...");
       await tx.wait();
       setTxType("success");
@@ -262,11 +279,13 @@ export function useCrowdChain() {
 
     setTxLoading(true);
     setTxType("info");
+    setTxHash(null);
     setTxStatus("Confirm withdrawal transaction in your wallet...");
 
     try {
       const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
       const tx = await writableContract.withdraw();
+      setTxHash(tx.hash);
       setTxStatus("Withdrawal submitted... awaiting confirmation.");
       await tx.wait();
       setTxType("success");
@@ -279,6 +298,39 @@ export function useCrowdChain() {
       const message =
         (err as { reason?: string })?.reason ||
         (err instanceof Error ? err.message : "Withdraw failed");
+      setTxStatus(message);
+    } finally {
+      setTxLoading(false);
+    }
+  };
+
+  const handleRefund = async () => {
+    if (!signer || !account) {
+      await connectWallet();
+      return;
+    }
+
+    setTxLoading(true);
+    setTxType("info");
+    setTxHash(null);
+    setTxStatus("Please sign refund transaction in your MetaMask wallet...");
+
+    try {
+      const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      const tx = await writableContract.refund();
+      setTxHash(tx.hash);
+      setTxStatus("Refund transaction submitted... awaiting confirmation.");
+      await tx.wait();
+      setTxType("success");
+      setTxStatus("100% of your contributed ETH has been refunded to your wallet!");
+
+      await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
+    } catch (err: unknown) {
+      console.error(err);
+      setTxType("error");
+      const message =
+        (err as { reason?: string })?.reason ||
+        (err instanceof Error ? err.message : "Refund failed");
       setTxStatus(message);
     } finally {
       setTxLoading(false);
@@ -327,6 +379,7 @@ export function useCrowdChain() {
   return {
     account,
     signer,
+    isConfigured,
     isWrongNetwork,
     contractRaised,
     contractGoal,
@@ -337,14 +390,17 @@ export function useCrowdChain() {
     contractOwner,
     isOwner,
     myContribution,
+    isRefundAvailable,
     dataLoading,
     txLoading,
     txStatus,
     txType,
+    txHash,
     connectWallet,
     disconnectWallet,
     switchNetwork,
     handleContribute,
     handleWithdraw,
+    handleRefund,
   };
 }

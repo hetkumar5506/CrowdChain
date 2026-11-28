@@ -4,7 +4,7 @@ import { Crowdfunding } from "../typechain-types";
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 
-describe("Crowdfunding - Comprehensive Test Suite", function () {
+describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
   let crowdfunding: Crowdfunding;
   let owner: HardhatEthersSigner;
   let contributor1: HardhatEthersSigner;
@@ -38,17 +38,23 @@ describe("Crowdfunding - Comprehensive Test Suite", function () {
 
     it("Should revert if goal is 0", async function () {
       const factory = await ethers.getContractFactory("Crowdfunding");
-      await expect(factory.deploy(0n, DURATION_DAYS)).to.be.revertedWith("Goal must be > 0");
+      await expect(factory.deploy(0n, DURATION_DAYS)).to.be.revertedWithCustomError(
+        crowdfunding,
+        "GoalMustBeGreaterThanZero"
+      );
     });
 
     it("Should revert if duration is 0", async function () {
       const factory = await ethers.getContractFactory("Crowdfunding");
-      await expect(factory.deploy(GOAL, 0n)).to.be.revertedWith("Duration must be > 0");
+      await expect(factory.deploy(GOAL, 0n)).to.be.revertedWithCustomError(
+        crowdfunding,
+        "DurationMustBeGreaterThanZero"
+      );
     });
   });
 
   describe("2. Contributions & Events", function () {
-    it("Should accept single contribution and record balances", async function () {
+    it("Should accept single contribution and emit ContributionReceived", async function () {
       const amount = ethers.parseEther("0.4");
       await expect(crowdfunding.connect(contributor1).contribute({ value: amount }))
         .to.emit(crowdfunding, "ContributionReceived")
@@ -69,7 +75,7 @@ describe("Crowdfunding - Comprehensive Test Suite", function () {
       expect(await crowdfunding.totalRaised()).to.equal(part1 + part2);
     });
 
-    it("Should allow direct ETH transfers via receive()", async function () {
+    it("Should accept direct ETH transfer via receive() fallback", async function () {
       const amount = ethers.parseEther("0.25");
       await contributor1.sendTransaction({
         to: await crowdfunding.getAddress(),
@@ -80,31 +86,31 @@ describe("Crowdfunding - Comprehensive Test Suite", function () {
       expect(await crowdfunding.totalRaised()).to.equal(amount);
     });
 
-    it("Should reject 0 ETH contributions", async function () {
+    it("Should revert 0 ETH contributions with MustSendETH", async function () {
       await expect(
         crowdfunding.connect(contributor1).contribute({ value: 0n })
-      ).to.be.revertedWith("Must send ETH");
+      ).to.be.revertedWithCustomError(crowdfunding, "MustSendETH");
     });
 
-    it("Should reject contributions after deadline has passed", async function () {
+    it("Should revert contributions after deadline expires with CampaignEnded", async function () {
       await time.increase(DURATION_DAYS * 86400 + 1);
 
       await expect(
         crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("0.1") })
-      ).to.be.revertedWith("Campaign ended");
+      ).to.be.revertedWithCustomError(crowdfunding, "CampaignEnded");
     });
 
-    it("Should reject contributions after funds have already been withdrawn", async function () {
+    it("Should revert contributions after funds have been withdrawn with AlreadyWithdrawn", async function () {
       await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("1.0") });
       await crowdfunding.connect(owner).withdraw();
 
       await expect(
         crowdfunding.connect(contributor2).contribute({ value: ethers.parseEther("0.1") })
-      ).to.be.revertedWith("Already withdrawn");
+      ).to.be.revertedWithCustomError(crowdfunding, "AlreadyWithdrawn");
     });
   });
 
-  describe("3. Progress, Time & State Machine", function () {
+  describe("3. Progress & State Helpers", function () {
     it("Should calculate accurate progress percentages", async function () {
       await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("0.5") });
       let progress = await crowdfunding.getProgress();
@@ -117,7 +123,7 @@ describe("Crowdfunding - Comprehensive Test Suite", function () {
       expect(progress.goalReached).to.be.true;
     });
 
-    it("Should return accurate getTimeLeft and report 0 after deadline", async function () {
+    it("Should return accurate getTimeLeft and report 0 after expiration", async function () {
       const timeLeft = await crowdfunding.getTimeLeft();
       expect(timeLeft).to.be.gt(0n);
 
@@ -126,24 +132,28 @@ describe("Crowdfunding - Comprehensive Test Suite", function () {
     });
   });
 
-  describe("4. Withdrawals & Access Control", function () {
-    it("Should reject withdrawal before goal is reached and before deadline", async function () {
+  describe("4. Strict Withdrawals & Access Control", function () {
+    it("Should reject withdrawal before goal is reached even after deadline passes", async function () {
       await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("0.5") });
 
-      await expect(crowdfunding.connect(owner).withdraw()).to.be.revertedWith(
-        "Cannot withdraw yet"
+      // Deadline passes, but totalRaised (0.5 ETH) < goal (1.0 ETH)
+      await time.increase(DURATION_DAYS * 86400 + 10);
+
+      await expect(crowdfunding.connect(owner).withdraw()).to.be.revertedWithCustomError(
+        crowdfunding,
+        "CannotWithdrawYet"
       );
     });
 
-    it("Should prevent non-owners from withdrawing even if goal is met", async function () {
+    it("Should prevent non-owners from withdrawing with OnlyOwner error", async function () {
       await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("1.0") });
 
       await expect(
         crowdfunding.connect(nonOwner).withdraw()
-      ).to.be.revertedWith("Only owner");
+      ).to.be.revertedWithCustomError(crowdfunding, "OnlyOwner");
     });
 
-    it("Should allow owner withdrawal if goal is reached before deadline", async function () {
+    it("Should allow owner withdrawal once goal is met and emit FundsWithdrawn", async function () {
       const fundAmount = ethers.parseEther("1.0");
       await crowdfunding.connect(contributor1).contribute({ value: fundAmount });
 
@@ -157,25 +167,71 @@ describe("Crowdfunding - Comprehensive Test Suite", function () {
       expect(finalOwnerBalance).to.equal(initialOwnerBalance + fundAmount - gasSpent);
 
       expect(await crowdfunding.withdrawn()).to.be.true;
-      await expect(crowdfunding.connect(owner).withdraw()).to.be.revertedWith("Already withdrawn");
+
+      // Cannot withdraw again
+      await expect(crowdfunding.connect(owner).withdraw()).to.be.revertedWithCustomError(
+        crowdfunding,
+        "AlreadyWithdrawn"
+      );
+    });
+  });
+
+  describe("5. Contributor Refunds", function () {
+    it("Should reject refund if campaign is still active (before deadline)", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("0.4") });
+
+      await expect(
+        crowdfunding.connect(contributor1).refund()
+      ).to.be.revertedWithCustomError(crowdfunding, "RefundNotAvailable");
     });
 
-    it("Should allow owner withdrawal after deadline even if goal is NOT met", async function () {
-      const raisedAmount = ethers.parseEther("0.3");
-      await crowdfunding.connect(contributor1).contribute({ value: raisedAmount });
+    it("Should reject refund if goal was achieved", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("1.0") });
+      await time.increase(DURATION_DAYS * 86400 + 1);
 
-      await time.increase(DURATION_DAYS * 86400 + 10);
-
-      await expect(crowdfunding.connect(owner).withdraw())
-        .to.emit(crowdfunding, "FundsWithdrawn")
-        .withArgs(owner.address, raisedAmount);
-
-      expect(await crowdfunding.withdrawn()).to.be.true;
+      await expect(
+        crowdfunding.connect(contributor1).refund()
+      ).to.be.revertedWithCustomError(crowdfunding, "RefundNotAvailable");
     });
 
-    it("Should revert withdrawal if totalRaised is 0 after deadline", async function () {
-      await time.increase(DURATION_DAYS * 86400 + 10);
-      await expect(crowdfunding.connect(owner).withdraw()).to.be.revertedWith("Nothing to withdraw");
+    it("Should allow 100% refund if campaign expired without reaching goal", async function () {
+      const pledge = ethers.parseEther("0.4");
+      await crowdfunding.connect(contributor1).contribute({ value: pledge });
+
+      await time.increase(DURATION_DAYS * 86400 + 1);
+
+      expect(await crowdfunding.isRefundOpen()).to.be.true;
+
+      const initialBalance = await ethers.provider.getBalance(contributor1.address);
+      const tx = await crowdfunding.connect(contributor1).refund();
+      const receipt = await tx.wait();
+      const gasSpent = receipt!.gasUsed * receipt!.gasPrice;
+
+      const finalBalance = await ethers.provider.getBalance(contributor1.address);
+      expect(finalBalance).to.equal(initialBalance + pledge - gasSpent);
+
+      // Contribution reset to 0
+      expect(await crowdfunding.getContribution(contributor1.address)).to.equal(0n);
+    });
+
+    it("Should revert if user attempts double refund", async function () {
+      const pledge = ethers.parseEther("0.4");
+      await crowdfunding.connect(contributor1).contribute({ value: pledge });
+      await time.increase(DURATION_DAYS * 86400 + 1);
+
+      await crowdfunding.connect(contributor1).refund();
+
+      await expect(
+        crowdfunding.connect(contributor1).refund()
+      ).to.be.revertedWithCustomError(crowdfunding, "NoContributionToRefund");
+    });
+
+    it("Should revert refund if address never contributed", async function () {
+      await time.increase(DURATION_DAYS * 86400 + 1);
+
+      await expect(
+        crowdfunding.connect(nonOwner).refund()
+      ).to.be.revertedWithCustomError(crowdfunding, "NoContributionToRefund");
     });
   });
 });

@@ -30,9 +30,9 @@ const PROTOCOL_MECHANICS: AccordionItemData[] = [
   {
     id: "02",
     num: "02",
-    title: "All-or-Nothing Safeguard",
+    title: "Strict All-or-Nothing Rule",
     content:
-      "Campaign pools enforce an algorithmic threshold and deadline on-chain. Capital is strictly disbursed only when the funding target is fulfilled or the pre-programmed lock duration expires.",
+      "Campaign pools enforce an algorithmic threshold and deadline on-chain. Capital is strictly disbursed to the creator only when the total funding goal is fulfilled. If the campaign ends without reaching the goal, 100% refunds unlock for all backers.",
   },
   {
     id: "03",
@@ -46,6 +46,7 @@ const PROTOCOL_MECHANICS: AccordionItemData[] = [
 export default function Home() {
   const {
     account,
+    isConfigured,
     isWrongNetwork,
     contractRaised,
     contractGoal,
@@ -55,15 +56,18 @@ export default function Home() {
     contractTimeLeft,
     isOwner,
     myContribution,
+    isRefundAvailable,
     dataLoading,
     txLoading,
     txStatus,
     txType,
+    txHash,
     connectWallet,
     disconnectWallet,
     switchNetwork,
     handleContribute,
     handleWithdraw,
+    handleRefund,
   } = useCrowdChain();
 
   const [inputAmount, setInputAmount] = useState("0.01");
@@ -99,6 +103,7 @@ export default function Home() {
   };
 
   const progressPercent = Math.min(contractPercentage, 100);
+  const userHasContribution = parseFloat(myContribution) > 0;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -272,8 +277,21 @@ export default function Home() {
         </header>
 
         {/* ========================================================================= */}
-        {/* 2. WRONG NETWORK BANNER                                                   */}
+        {/* 2. CONFIG & NETWORK GUARDS                                                */}
         {/* ========================================================================= */}
+        {!isConfigured && (
+          <div className="warn-strip" style={{ marginBottom: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <ShieldCheck size={16} />
+              <span>
+                <strong>Setup Notice:</strong> Contract address not configured. Please set{" "}
+                <code className="font-mono-addr">NEXT_PUBLIC_CONTRACT_ADDRESS</code> in your{" "}
+                <code className="font-mono-addr">.env.local</code>.
+              </span>
+            </div>
+          </div>
+        )}
+
         {isWrongNetwork && (
           <div className="warn-strip">
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -374,29 +392,66 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Inline Contribution Form */}
-          <form onSubmit={onContributeSubmit} className="form-row">
-            <input
-              type="number"
-              step="0.005"
-              min="0.001"
-              placeholder="0.01"
-              value={inputAmount}
-              onChange={(e) => setInputAmount(e.target.value)}
-              className="text-input"
-            />
-            <motion.button
-              type="submit"
-              whileTap={{ scale: 0.98 }}
-              disabled={txLoading}
-              className="primary-btn"
+          {/* Inline Action Form: Contribute or Claim Refund */}
+          {isRefundAvailable && userHasContribution ? (
+            <div
+              style={{
+                marginTop: 20,
+                padding: 16,
+                borderRadius: "var(--radius)",
+                border: "1px solid oklch(0.6 0.13 75 / 30%)",
+                background: "oklch(0.6 0.13 75 / 10%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+              }}
             >
-              <Wallet size={15} />
-              <span>{txLoading ? "Processing..." : "Contribute"}</span>
-            </motion.button>
-          </form>
+              <div>
+                <strong style={{ fontSize: 14, color: "var(--foreground)" }}>
+                  Campaign Target Not Met
+                </strong>
+                <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--muted-foreground)" }}>
+                  The deadline expired without reaching the {contractGoal} ETH goal. You can claim a 100% refund of your {formatEth(myContribution)} ETH contribution.
+                </p>
+              </div>
 
-          {/* Inline Transaction Feedback */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.98 }}
+                onClick={handleRefund}
+                disabled={txLoading}
+                className="primary-btn"
+                style={{ flexShrink: 0 }}
+              >
+                <MoneyWithdraw size={15} />
+                <span>{txLoading ? "Refunding..." : "Claim Full Refund"}</span>
+              </motion.button>
+            </div>
+          ) : (
+            <form onSubmit={onContributeSubmit} className="form-row">
+              <input
+                type="number"
+                step="0.005"
+                min="0.001"
+                placeholder="0.01"
+                value={inputAmount}
+                onChange={(e) => setInputAmount(e.target.value)}
+                className="text-input"
+              />
+              <motion.button
+                type="submit"
+                whileTap={{ scale: 0.98 }}
+                disabled={txLoading}
+                className="primary-btn"
+              >
+                <Wallet size={15} />
+                <span>{txLoading ? "Processing..." : "Contribute"}</span>
+              </motion.button>
+            </form>
+          )}
+
+          {/* Inline Transaction Feedback & Etherscan Link */}
           {txStatus && (
             <div
               className={`status-card ${
@@ -406,15 +461,40 @@ export default function Home() {
                   ? "error"
                   : "info"
               }`}
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
             >
-              {txType === "success" ? (
-                <CheckCircle size={16} />
-              ) : txType === "error" ? (
-                <ShieldCheck size={16} />
-              ) : (
-                <AlarmCheck size={16} />
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {txType === "success" ? (
+                  <CheckCircle size={16} />
+                ) : txType === "error" ? (
+                  <ShieldCheck size={16} />
+                ) : (
+                  <AlarmCheck size={16} />
+                )}
+                <span>{txStatus}</span>
+              </div>
+
+              {txHash && (
+                <a
+                  href={`https://sepolia.etherscan.io/tx/${txHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    color: "inherit",
+                    fontWeight: 600,
+                    textDecoration: "underline",
+                    fontSize: 12,
+                    flexShrink: 0,
+                    marginLeft: 12,
+                  }}
+                >
+                  <span>View on Etherscan</span>
+                  <Link size={12} />
+                </a>
               )}
-              <span>{txStatus}</span>
             </div>
           )}
         </section>
@@ -435,7 +515,7 @@ export default function Home() {
               <div>
                 <h3
                   style={{
-                    fontFamily: 'var(--font-display), var(--body)',
+                    fontFamily: "var(--font-display), var(--body)",
                     fontSize: 15,
                     fontWeight: 600,
                     margin: 0,
@@ -450,7 +530,7 @@ export default function Home() {
                     margin: "4px 0 0",
                   }}
                 >
-                  Disburse vault balance to your verified creator wallet upon target attainment.
+                  Disburse vault balance to your verified creator wallet once the target is met.
                 </p>
               </div>
 
@@ -458,7 +538,7 @@ export default function Home() {
                 type="button"
                 whileTap={{ scale: 0.98 }}
                 onClick={handleWithdraw}
-                disabled={txLoading || (!contractGoalReached && contractIsActive)}
+                disabled={txLoading || !contractGoalReached}
                 className="primary-btn"
                 style={{ flexShrink: 0 }}
               >
