@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { ethers } from "ethers";
 import { CONTRACT_ADDRESS, CONTRACT_ABI } from "@/lib/contract";
+import { useToast } from "@/components/Toast";
 
 export const SEPOLIA_CHAIN_ID = "0xaa36a7";
 export const SEPOLIA_CHAIN_ID_DECIMAL = 11155111;
@@ -35,6 +36,8 @@ export function formatCountdown(totalSeconds: number): string {
 }
 
 export function useCrowdChain() {
+  const toast = useToast();
+
   // Web3 State
   const [signer, setSigner] = useState<ethers.JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string>("");
@@ -192,7 +195,9 @@ export function useCrowdChain() {
 
   const connectWallet = async () => {
     if (typeof window === "undefined" || !window.ethereum) {
-      alert("Please install MetaMask!");
+      toast.error("Please install MetaMask to interact with CrowdChain.", {
+        title: "Wallet Not Found",
+      });
       return;
     }
 
@@ -211,11 +216,15 @@ export function useCrowdChain() {
       setSigner(userSigner);
       setAccount(address);
 
+      toast.success(`Connected as ${address.slice(0, 6)}...${address.slice(-4)}`, {
+        title: "Wallet Connected",
+      });
+
       await Promise.all([loadPublicCampaignData(), loadUserData(address)]);
     } catch (err: unknown) {
       console.error("Connection failed:", err);
       const message = err instanceof Error ? err.message : "MetaMask connection failed";
-      alert(message);
+      toast.error(message, { title: "Connection Failed" });
     }
   };
 
@@ -226,6 +235,7 @@ export function useCrowdChain() {
     setMyContribution("0");
     setTxStatus(null);
     setTxHash(null);
+    toast.info("Wallet session disconnected.", { title: "Disconnected" });
   };
 
   const handleContribute = async (amount: string) => {
@@ -234,12 +244,12 @@ export function useCrowdChain() {
       return;
     }
     if (!isConfigured) {
-      alert("Contract address not configured in .env.local.");
+      toast.error("Contract address is not configured in environment.", { title: "Configuration Error" });
       return;
     }
     const parsedAmount = parseFloat(amount);
     if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      alert("Please enter a valid ETH amount greater than 0.");
+      toast.error("Please enter a valid ETH amount greater than 0.", { title: "Invalid Amount" });
       return;
     }
 
@@ -247,6 +257,10 @@ export function useCrowdChain() {
     setTxType("info");
     setTxHash(null);
     setTxStatus("Please sign transaction in your MetaMask wallet...");
+
+    const loadingId = toast.loading("Please sign transaction in MetaMask...", {
+      title: "Signature Required",
+    });
 
     try {
       const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
@@ -257,18 +271,39 @@ export function useCrowdChain() {
 
       setTxHash(tx.hash);
       setTxStatus("Transaction submitted to Sepolia mempool! Awaiting block confirmation...");
+      toast.dismiss(loadingId);
+      
+      const confirmId = toast.loading(`Transaction ${tx.hash.slice(0, 8)}... broadcasted. Awaiting confirmation...`, {
+        title: "Mining Transaction",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
+
       await tx.wait();
+      toast.dismiss(confirmId);
+
       setTxType("success");
       setTxStatus(`Successfully contributed ${amount} ETH to the vault!`);
+      toast.success(`Contributed ${amount} ETH successfully!`, {
+        title: "Vault Contribution Confirmed",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
     } catch (err: unknown) {
       console.error(err);
+      toast.dismiss(loadingId);
       setTxType("error");
       const message =
         (err as { reason?: string })?.reason ||
         (err instanceof Error ? err.message : "Transaction failed");
       setTxStatus(message);
+      toast.error(message, { title: "Contribution Failed" });
     } finally {
       setTxLoading(false);
     }
@@ -282,23 +317,48 @@ export function useCrowdChain() {
     setTxHash(null);
     setTxStatus("Confirm withdrawal transaction in your wallet...");
 
+    const loadingId = toast.loading("Confirm withdrawal transaction in your wallet...", {
+      title: "Disbursal Signature Required",
+    });
+
     try {
       const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
       const tx = await writableContract.withdraw();
       setTxHash(tx.hash);
       setTxStatus("Withdrawal submitted... awaiting confirmation.");
+      toast.dismiss(loadingId);
+
+      const confirmId = toast.loading("Withdrawal submitted... awaiting confirmation.", {
+        title: "Mining Disbursal",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
+
       await tx.wait();
+      toast.dismiss(confirmId);
+
       setTxType("success");
       setTxStatus("Raised vault funds successfully transferred to your owner wallet!");
+      toast.success("Raised funds transferred to your wallet!", {
+        title: "Withdrawal Confirmed",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
     } catch (err: unknown) {
       console.error(err);
+      toast.dismiss(loadingId);
       setTxType("error");
       const message =
         (err as { reason?: string })?.reason ||
         (err instanceof Error ? err.message : "Withdraw failed");
       setTxStatus(message);
+      toast.error(message, { title: "Withdrawal Failed" });
     } finally {
       setTxLoading(false);
     }
@@ -315,23 +375,48 @@ export function useCrowdChain() {
     setTxHash(null);
     setTxStatus("Please sign refund transaction in your MetaMask wallet...");
 
+    const loadingId = toast.loading("Please sign refund transaction in MetaMask...", {
+      title: "Refund Signature Required",
+    });
+
     try {
       const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
       const tx = await writableContract.refund();
       setTxHash(tx.hash);
       setTxStatus("Refund transaction submitted... awaiting confirmation.");
+      toast.dismiss(loadingId);
+
+      const confirmId = toast.loading("Refund transaction submitted... awaiting confirmation.", {
+        title: "Mining Refund",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
+
       await tx.wait();
+      toast.dismiss(confirmId);
+
       setTxType("success");
       setTxStatus("100% of your contributed ETH has been refunded to your wallet!");
+      toast.success("100% of your contributed ETH has been refunded!", {
+        title: "Refund Processed",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
     } catch (err: unknown) {
       console.error(err);
+      toast.dismiss(loadingId);
       setTxType("error");
       const message =
         (err as { reason?: string })?.reason ||
         (err instanceof Error ? err.message : "Refund failed");
       setTxStatus(message);
+      toast.error(message, { title: "Refund Failed" });
     } finally {
       setTxLoading(false);
     }
