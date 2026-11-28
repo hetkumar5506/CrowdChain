@@ -6,8 +6,9 @@ import { CONTRACT_ADDRESS, CONTRACT_ABI } from "@/lib/contract";
 
 const SEPOLIA_CHAIN_ID = "0xaa36a7"; // 11155111
 const SEPOLIA_CHAIN_ID_DECIMAL = 11155111;
+const FALLBACK_RPC = "https://rpc.sepolia.org";
 const DEFAULT_RPC =
-  process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || "https://rpc.sepolia.org";
+  process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || FALLBACK_RPC;
 
 function formatEth(value: string | number, maxDecimals = 4): string {
   const num = typeof value === "string" ? parseFloat(value) : value;
@@ -52,16 +53,23 @@ export default function Home() {
   const [dataLoading, setDataLoading] = useState(true);
   const [txLoading, setTxLoading] = useState(false);
   const [txStatus, setTxStatus] = useState<string | null>(null);
+  const [txType, setTxType] = useState<"info" | "success" | "error" | null>(null);
 
-  // Helper to obtain read-only contract instance
+  // Helper to obtain read-only contract instance with fallback RPC
   const getReadOnlyContract = useCallback(() => {
     if (!CONTRACT_ADDRESS) return null;
     try {
       const readProvider = new ethers.JsonRpcProvider(DEFAULT_RPC);
       return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
     } catch (e) {
-      console.error("Failed to initialize read-only provider:", e);
-      return null;
+      console.warn("Primary RPC provider failed, trying public fallback:", e);
+      try {
+        const fallbackProvider = new ethers.JsonRpcProvider(FALLBACK_RPC);
+        return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, fallbackProvider);
+      } catch (err) {
+        console.error("All read providers failed:", err);
+        return null;
+      }
     }
   }, []);
 
@@ -185,12 +193,14 @@ export default function Home() {
       alert("Contract address not configured.");
       return;
     }
-    if (!contributionInput || Number(contributionInput) <= 0) {
-      alert("Please enter a valid ETH amount (> 0).");
+    const parsedAmount = parseFloat(contributionInput);
+    if (!contributionInput || isNaN(parsedAmount) || parsedAmount <= 0) {
+      alert("Please enter a valid ETH amount greater than 0.");
       return;
     }
 
     setTxLoading(true);
+    setTxType("info");
     setTxStatus("Please confirm the contribution in your wallet...");
 
     try {
@@ -206,12 +216,14 @@ export default function Home() {
 
       setTxStatus("Transaction submitted! Waiting for block confirmation...");
       await tx.wait();
+      setTxType("success");
       setTxStatus("🎉 Contribution successful! Thank you.");
       setContributionInput("");
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
     } catch (err: unknown) {
       console.error(err);
+      setTxType("error");
       const message =
         (err as { reason?: string })?.reason ||
         (err instanceof Error ? err.message : "Transaction failed");
@@ -226,6 +238,7 @@ export default function Home() {
     if (!signer || !account || !isOwner) return;
 
     setTxLoading(true);
+    setTxType("info");
     setTxStatus("Please confirm the withdrawal in your wallet...");
 
     try {
@@ -237,11 +250,13 @@ export default function Home() {
       const tx = await writableContract.withdraw();
       setTxStatus("Withdrawal submitted... waiting for confirmation.");
       await tx.wait();
+      setTxType("success");
       setTxStatus("🎉 Funds successfully withdrawn to owner wallet!");
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
     } catch (err: unknown) {
       console.error(err);
+      setTxType("error");
       const message =
         (err as { reason?: string })?.reason ||
         (err instanceof Error ? err.message : "Withdraw failed");
@@ -311,12 +326,12 @@ export default function Home() {
           <div className="flex items-center gap-3">
             {account ? (
               <div className="flex items-center gap-2 bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-lg text-sm">
-                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
                 <span className="font-mono text-gray-300">
                   {account.slice(0, 6)}...{account.slice(-4)}
                 </span>
                 {isOwner && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-green-950 text-green-400 font-semibold border border-green-800">
+                  <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-400 font-semibold border border-emerald-800">
                     Owner
                   </span>
                 )}
@@ -324,7 +339,7 @@ export default function Home() {
             ) : (
               <button
                 onClick={connectWallet}
-                className="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 px-4 py-2 rounded-lg font-medium text-sm transition cursor-pointer shadow-md"
+                className="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 px-4 py-2 rounded-lg font-medium text-sm transition cursor-pointer shadow-md focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-gray-950"
               >
                 Connect Wallet
               </button>
@@ -334,11 +349,11 @@ export default function Home() {
 
         {/* Network Warning Banner */}
         {isWrongNetwork && (
-          <div className="flex items-center justify-between p-4 bg-amber-950/70 border border-amber-800 rounded-xl text-amber-200 text-sm">
+          <div role="alert" className="flex items-center justify-between p-4 bg-amber-950/70 border border-amber-800 rounded-xl text-amber-200 text-sm">
             <span>You are connected to an unsupported network. Please switch to Sepolia.</span>
             <button
               onClick={switchNetwork}
-              className="bg-amber-600 hover:bg-amber-500 text-white font-medium px-3 py-1 rounded text-xs ml-3"
+              className="bg-amber-600 hover:bg-amber-500 text-white font-medium px-3 py-1 rounded text-xs ml-3 cursor-pointer"
             >
               Switch to Sepolia
             </button>
@@ -346,9 +361,9 @@ export default function Home() {
         )}
 
         {/* Main Campaign Card (Visible without connecting) */}
-        <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl">
+        <section aria-labelledby="campaign-heading" className="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs uppercase tracking-wider font-semibold text-gray-400">
+            <span id="campaign-heading" className="text-xs uppercase tracking-wider font-semibold text-gray-400">
               Live Campaign
             </span>
             <span
@@ -378,7 +393,14 @@ export default function Home() {
           </div>
 
           {/* Progress Bar */}
-          <div className="w-full bg-gray-800 rounded-full h-3.5 overflow-hidden">
+          <div 
+            className="w-full bg-gray-800 rounded-full h-3.5 overflow-hidden" 
+            role="progressbar" 
+            aria-valuenow={Math.min(percentage, 100)} 
+            aria-valuemin={0} 
+            aria-valuemax={100}
+            aria-label="Funding progress"
+          >
             <div
               className={`h-full transition-all duration-700 ease-out rounded-full ${
                 goalReached ? "bg-gradient-to-r from-emerald-500 to-green-400" : "bg-blue-500"
@@ -419,7 +441,7 @@ export default function Home() {
         )}
 
         {/* Action Section */}
-        <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <section aria-label="Support this project" className="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
           <h2 className="text-lg font-bold">Support this Project</h2>
 
           {isActive ? (
@@ -433,7 +455,7 @@ export default function Home() {
                   type="number"
                   step="0.001"
                   min="0.001"
-                  placeholder="0.05"
+                  placeholder="0.005"
                   value={contributionInput}
                   onChange={(e) => setContributionInput(e.target.value)}
                   disabled={txLoading}
@@ -442,7 +464,7 @@ export default function Home() {
                 <button
                   disabled={txLoading}
                   onClick={handleContribute}
-                  className="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 px-6 py-2.5 rounded-lg font-medium text-sm transition cursor-pointer flex items-center justify-center min-w-[120px]"
+                  className="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 px-6 py-2.5 rounded-lg font-medium text-sm transition cursor-pointer flex items-center justify-center min-w-[120px] focus:outline-none focus:ring-2 focus:ring-emerald-400"
                 >
                   {txLoading ? "Processing..." : account ? "Contribute" : "Connect & Contribute"}
                 </button>
@@ -457,7 +479,7 @@ export default function Home() {
           {/* Owner-Only Withdrawal */}
           {isOwner && (
             <div className="pt-4 border-t border-gray-800 space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <h3 className="font-semibold text-sm">Campaign Owner Actions</h3>
                   <p className="text-xs text-gray-400">
@@ -467,7 +489,7 @@ export default function Home() {
                 <button
                   onClick={handleWithdraw}
                   disabled={txLoading || (!goalReached && isActive)}
-                  className="bg-purple-600 hover:bg-purple-500 active:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg text-xs font-semibold transition"
+                  className="bg-purple-600 hover:bg-purple-500 active:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"
                 >
                   Withdraw Raised Funds
                 </button>
@@ -477,7 +499,16 @@ export default function Home() {
 
           {/* Transaction status feedback */}
           {txStatus && (
-            <div className="mt-3 p-3 bg-gray-800/90 border border-gray-700 rounded-lg text-xs text-gray-200">
+            <div 
+              role="status" 
+              className={`mt-3 p-3 border rounded-lg text-xs ${
+                txType === "success" 
+                  ? "bg-emerald-950/60 border-emerald-800 text-emerald-200" 
+                  : txType === "error" 
+                  ? "bg-red-950/60 border-red-800 text-red-200" 
+                  : "bg-gray-800 border-gray-700 text-gray-200"
+              }`}
+            >
               {txStatus}
             </div>
           )}
