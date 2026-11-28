@@ -3,6 +3,31 @@
 import { useState, useEffect, useCallback } from "react";
 import { ethers } from "ethers";
 import { CONTRACT_ADDRESS, CONTRACT_ABI } from "@/lib/contract";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Wallet,
+  TrendingUp,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  ExternalLink,
+  ShieldCheck,
+  Coins,
+  ArrowRight,
+  Sparkles,
+} from "lucide-react";
 
 const SEPOLIA_CHAIN_ID = "0xaa36a7"; // 11155111
 const SEPOLIA_CHAIN_ID_DECIMAL = 11155111;
@@ -55,25 +80,21 @@ export default function Home() {
   const [txStatus, setTxStatus] = useState<string | null>(null);
   const [txType, setTxType] = useState<"info" | "success" | "error" | null>(null);
 
-  // Helper to obtain read-only contract instance with fallback RPC
   const getReadOnlyContract = useCallback(() => {
     if (!CONTRACT_ADDRESS) return null;
     try {
       const readProvider = new ethers.JsonRpcProvider(DEFAULT_RPC);
       return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
-    } catch (e) {
-      console.warn("Primary RPC provider failed, trying public fallback:", e);
+    } catch {
       try {
         const fallbackProvider = new ethers.JsonRpcProvider(FALLBACK_RPC);
         return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, fallbackProvider);
-      } catch (err) {
-        console.error("All read providers failed:", err);
+      } catch {
         return null;
       }
     }
   }, []);
 
-  // Read public campaign data immediately without needing a wallet connected
   const loadPublicCampaignData = useCallback(async () => {
     const contract = getReadOnlyContract();
     if (!contract) {
@@ -107,7 +128,6 @@ export default function Home() {
     }
   }, [getReadOnlyContract]);
 
-  // Load user-specific contribution & ownership
   const loadUserData = useCallback(
     async (userAddress: string) => {
       const contract = getReadOnlyContract();
@@ -127,7 +147,6 @@ export default function Home() {
     [getReadOnlyContract]
   );
 
-  // Check network
   const checkNetwork = async (browserProvider: ethers.BrowserProvider) => {
     try {
       const network = await browserProvider.getNetwork();
@@ -152,7 +171,6 @@ export default function Home() {
     }
   };
 
-  // Connect MetaMask
   const connectWallet = async () => {
     if (typeof window === "undefined" || !window.ethereum) {
       alert("Please install MetaMask!");
@@ -183,7 +201,6 @@ export default function Home() {
     }
   };
 
-  // Contribute
   const handleContribute = async () => {
     if (!signer || !account) {
       await connectWallet();
@@ -201,7 +218,7 @@ export default function Home() {
 
     setTxLoading(true);
     setTxType("info");
-    setTxStatus("Please confirm the contribution in your wallet...");
+    setTxStatus("Please confirm the transaction in MetaMask...");
 
     try {
       const writableContract = new ethers.Contract(
@@ -217,7 +234,7 @@ export default function Home() {
       setTxStatus("Transaction submitted! Waiting for block confirmation...");
       await tx.wait();
       setTxType("success");
-      setTxStatus("🎉 Contribution successful! Thank you.");
+      setTxStatus("🎉 Contribution recorded on Sepolia blockchain!");
       setContributionInput("");
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
@@ -233,7 +250,6 @@ export default function Home() {
     }
   };
 
-  // Owner Withdraw
   const handleWithdraw = async () => {
     if (!signer || !account || !isOwner) return;
 
@@ -251,7 +267,7 @@ export default function Home() {
       setTxStatus("Withdrawal submitted... waiting for confirmation.");
       await tx.wait();
       setTxType("success");
-      setTxStatus("🎉 Funds successfully withdrawn to owner wallet!");
+      setTxStatus("🎉 Funds successfully transferred to your owner wallet!");
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
     } catch (err: unknown) {
@@ -266,12 +282,10 @@ export default function Home() {
     }
   };
 
-  // Initial read-only data fetch
   useEffect(() => {
     loadPublicCampaignData();
   }, [loadPublicCampaignData]);
 
-  // Account & network listener
   useEffect(() => {
     if (typeof window === "undefined" || !window.ethereum) return;
 
@@ -302,7 +316,6 @@ export default function Home() {
     };
   }, [loadUserData]);
 
-  // Background refresh every 20 seconds
   useEffect(() => {
     const timer = setInterval(() => {
       loadPublicCampaignData();
@@ -312,242 +325,318 @@ export default function Home() {
   }, [loadPublicCampaignData, loadUserData, account]);
 
   return (
-    <main className="min-h-screen bg-gray-950 text-white p-6 sm:p-10 font-sans">
-      <div className="max-w-2xl mx-auto space-y-8">
-        {/* Top Navbar / Header */}
-        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-gray-800">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">CrowdChain</h1>
-            <p className="text-sm text-gray-400 mt-1">
-              Decentralized Crowdfunding on Sepolia Testnet
-            </p>
+    <div className="min-h-screen bg-gradient-to-b from-gray-950 via-gray-900 to-black text-gray-100 antialiased py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto space-y-6">
+        {/* Navigation Bar */}
+        <header className="flex items-center justify-between p-4 bg-gray-900/60 backdrop-blur-md border border-gray-800 rounded-2xl shadow-lg">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-white">CrowdChain</h1>
+                <Badge variant="outline" className="border-blue-500/30 text-blue-400 text-[10px] font-mono">
+                  Sepolia
+                </Badge>
+              </div>
+              <p className="text-xs text-gray-400">Decentralized Trustless Crowdfunding</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div>
             {account ? (
-              <div className="flex items-center gap-2 bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-lg text-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-                <span className="font-mono text-gray-300">
+              <div className="flex items-center gap-2 bg-gray-800/80 border border-gray-700/60 px-3 py-1.5 rounded-xl text-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="font-mono text-gray-200">
                   {account.slice(0, 6)}...{account.slice(-4)}
                 </span>
                 {isOwner && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-400 font-semibold border border-emerald-800">
+                  <Badge variant="secondary" className="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] px-1.5 py-0">
                     Owner
-                  </span>
+                  </Badge>
                 )}
               </div>
             ) : (
-              <button
+              <Button
                 onClick={connectWallet}
-                className="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 px-4 py-2 rounded-lg font-medium text-sm transition cursor-pointer shadow-md focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-gray-950"
+                className="bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/20 rounded-xl text-xs font-semibold gap-2"
               >
+                <Wallet className="w-3.5 h-3.5" />
                 Connect Wallet
-              </button>
+              </Button>
             )}
           </div>
         </header>
 
-        {/* Network Warning Banner */}
+        {/* Network Error Alert */}
         {isWrongNetwork && (
-          <div role="alert" className="flex items-center justify-between p-4 bg-amber-950/70 border border-amber-800 rounded-xl text-amber-200 text-sm">
-            <span>You are connected to an unsupported network. Please switch to Sepolia.</span>
-            <button
-              onClick={switchNetwork}
-              className="bg-amber-600 hover:bg-amber-500 text-white font-medium px-3 py-1 rounded text-xs ml-3 cursor-pointer"
-            >
-              Switch to Sepolia
-            </button>
-          </div>
+          <Alert variant="destructive" className="bg-amber-950/70 border-amber-800 text-amber-200">
+            <AlertCircle className="h-4 w-4 text-amber-400" />
+            <AlertTitle className="text-amber-300 font-semibold">Wrong Network Detected</AlertTitle>
+            <AlertDescription className="flex items-center justify-between text-xs mt-1">
+              <span>Please switch your wallet network to Ethereum Sepolia to interact.</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={switchNetwork}
+                className="border-amber-600 bg-amber-900/60 hover:bg-amber-800 text-white text-xs ml-4"
+              >
+                Switch to Sepolia
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
 
-        {/* Main Campaign Card (Visible without connecting) */}
-        <section aria-labelledby="campaign-heading" className="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl">
-          <div className="flex items-center justify-between mb-4">
-            <span id="campaign-heading" className="text-xs uppercase tracking-wider font-semibold text-gray-400">
-              Live Campaign
-            </span>
-            <span
-              className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                isActive
-                  ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
-                  : "bg-red-950 text-red-400 border border-red-800"
-              }`}
-            >
-              {isActive ? "Active" : "Closed"}
-            </span>
-          </div>
-
-          {/* Raised and Goal */}
-          <div className="flex items-baseline justify-between mb-3">
-            <div>
-              <span className="text-4xl font-extrabold text-white">
-                {dataLoading ? "..." : formatEth(raised)}
-              </span>
-              <span className="text-lg text-gray-400 ml-1.5 font-medium">
-                ETH
-              </span>
+        {/* Main Campaign Hero Card */}
+        <Card className="bg-gray-900/80 border-gray-800/80 backdrop-blur shadow-2xl rounded-2xl overflow-hidden">
+          <CardHeader className="pb-4">
+            <div className="flex items-center justify-between">
+              <Badge variant="outline" className="border-gray-700 text-gray-400 font-normal text-xs uppercase tracking-wider">
+                Active Campaign
+              </Badge>
+              <Badge
+                className={
+                  isActive
+                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                    : "bg-red-500/10 text-red-400 border-red-500/20"
+                }
+              >
+                {isActive ? "Funding Open" : "Completed"}
+              </Badge>
             </div>
-            <div className="text-sm text-gray-400 text-right">
-              Target: <span className="font-semibold text-gray-200">{formatEth(goal)} ETH</span>
-            </div>
-          </div>
+            <CardTitle className="text-2xl font-extrabold text-white pt-2">
+              CrowdChain Community Fund
+            </CardTitle>
+            <CardDescription className="text-gray-400 text-xs">
+              Direct smart-contract contribution with transparent on-chain accounting and guaranteed release rules.
+            </CardDescription>
+          </CardHeader>
 
-          {/* Progress Bar */}
-          <div 
-            className="w-full bg-gray-800 rounded-full h-3.5 overflow-hidden" 
-            role="progressbar" 
-            aria-valuenow={Math.min(percentage, 100)} 
-            aria-valuemin={0} 
-            aria-valuemax={100}
-            aria-label="Funding progress"
-          >
-            <div
-              className={`h-full transition-all duration-700 ease-out rounded-full ${
-                goalReached ? "bg-gradient-to-r from-emerald-500 to-green-400" : "bg-blue-500"
-              }`}
-              style={{ width: `${Math.min(percentage, 100)}%` }}
-            />
-          </div>
-
-          {/* Stats Footer */}
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs text-gray-400 pt-3 border-t border-gray-800/80">
-            <div>
-              <span className="block text-gray-500 mb-0.5">Funded</span>
-              <span className="font-bold text-gray-200 text-sm">{percentage.toFixed(1)}%</span>
-            </div>
-            <div>
-              <span className="block text-gray-500 mb-0.5">Time Remaining</span>
-              <span className="font-bold text-gray-200 text-sm">
-                {formatCountdown(timeLeft)}
-              </span>
-            </div>
-            <div>
-              <span className="block text-gray-500 mb-0.5">Status</span>
-              <span className="font-bold text-gray-200 text-sm">
-                {goalReached ? "Goal Reached 🎉" : "Funding"}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* User Contribution Summary Card (Shown when connected) */}
-        {account && (
-          <div className="bg-gray-900/70 border border-gray-800 rounded-xl p-4 flex items-center justify-between text-sm">
-            <span className="text-gray-400">Your total contribution:</span>
-            <span className="font-bold text-emerald-400 text-base">
-              {formatEth(myContribution)} ETH
-            </span>
-          </div>
-        )}
-
-        {/* Action Section */}
-        <section aria-label="Support this project" className="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
-          <h2 className="text-lg font-bold">Support this Project</h2>
-
-          {isActive ? (
-            <div className="space-y-3">
-              <label className="text-xs text-gray-400 block" htmlFor="contrib-amount">
-                Contribution amount (in Sepolia ETH)
-              </label>
-              <div className="flex gap-3">
-                <input
-                  id="contrib-amount"
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  placeholder="0.005"
-                  value={contributionInput}
-                  onChange={(e) => setContributionInput(e.target.value)}
-                  disabled={txLoading}
-                  className="flex-1 bg-gray-800/80 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition font-mono text-sm"
-                />
-                <button
-                  disabled={txLoading}
-                  onClick={handleContribute}
-                  className="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 px-6 py-2.5 rounded-lg font-medium text-sm transition cursor-pointer flex items-center justify-center min-w-[120px] focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                >
-                  {txLoading ? "Processing..." : account ? "Contribute" : "Connect & Contribute"}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="p-4 bg-gray-800/50 rounded-lg text-sm text-gray-400 text-center">
-              This campaign has ended and is no longer accepting contributions.
-            </div>
-          )}
-
-          {/* Owner-Only Withdrawal */}
-          {isOwner && (
-            <div className="pt-4 border-t border-gray-800 space-y-2">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <h3 className="font-semibold text-sm">Campaign Owner Actions</h3>
-                  <p className="text-xs text-gray-400">
-                    Withdraw raised funds once the goal is reached or deadline has passed.
-                  </p>
+          <CardContent className="space-y-6">
+            {/* Amount Stats */}
+            <div className="flex items-baseline justify-between p-4 bg-gray-950/60 border border-gray-800/60 rounded-xl">
+              <div>
+                <span className="text-xs text-gray-400 font-medium block">Total Raised</span>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <span className="text-3xl font-extrabold text-white">
+                    {dataLoading ? "..." : formatEth(raised)}
+                  </span>
+                  <span className="text-sm font-semibold text-blue-400">ETH</span>
                 </div>
-                <button
-                  onClick={handleWithdraw}
-                  disabled={txLoading || (!goalReached && isActive)}
-                  className="bg-purple-600 hover:bg-purple-500 active:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"
-                >
-                  Withdraw Raised Funds
-                </button>
+              </div>
+              <div className="text-right">
+                <span className="text-xs text-gray-400 font-medium block">Target Goal</span>
+                <span className="text-lg font-bold text-gray-200 mt-0.5 block">
+                  {formatEth(goal)} ETH
+                </span>
               </div>
             </div>
-          )}
 
-          {/* Transaction status feedback */}
-          {txStatus && (
-            <div 
-              role="status" 
-              className={`mt-3 p-3 border rounded-lg text-xs ${
-                txType === "success" 
-                  ? "bg-emerald-950/60 border-emerald-800 text-emerald-200" 
-                  : txType === "error" 
-                  ? "bg-red-950/60 border-red-800 text-red-200" 
-                  : "bg-gray-800 border-gray-700 text-gray-200"
-              }`}
+            {/* Progress Bar Component */}
+            <div className="space-y-2">
+              <div className="flex justify-between text-xs text-gray-400">
+                <span className="flex items-center gap-1 font-medium">
+                  <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
+                  Progress
+                </span>
+                <span className="font-bold text-gray-200">{percentage.toFixed(1)}%</span>
+              </div>
+              <Progress
+                value={Math.min(percentage, 100)}
+                className="h-3 bg-gray-800"
+              />
+            </div>
+
+            {/* Metric Pills */}
+            <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="p-3 bg-gray-950/40 border border-gray-800/60 rounded-xl text-center">
+                <Clock className="w-4 h-4 mx-auto mb-1 text-gray-400" />
+                <span className="text-[11px] text-gray-400 block">Remaining</span>
+                <span className="text-xs font-semibold text-gray-200">
+                  {formatCountdown(timeLeft)}
+                </span>
+              </div>
+              <div className="p-3 bg-gray-950/40 border border-gray-800/60 rounded-xl text-center">
+                <ShieldCheck className="w-4 h-4 mx-auto mb-1 text-gray-400" />
+                <span className="text-[11px] text-gray-400 block">Security</span>
+                <span className="text-xs font-semibold text-emerald-400">ReentrancyGuard</span>
+              </div>
+              <div className="p-3 bg-gray-950/40 border border-gray-800/60 rounded-xl text-center">
+                <Coins className="w-4 h-4 mx-auto mb-1 text-gray-400" />
+                <span className="text-[11px] text-gray-400 block">Target Status</span>
+                <span className="text-xs font-semibold text-gray-200">
+                  {goalReached ? "Goal Met 🎉" : "In Progress"}
+                </span>
+              </div>
+            </div>
+
+            {/* Personal Contribution Banner */}
+            {account && (
+              <div className="flex items-center justify-between p-3.5 bg-blue-950/20 border border-blue-800/30 rounded-xl text-xs">
+                <span className="text-gray-300">Your total contributions:</span>
+                <Badge variant="outline" className="border-blue-500/40 text-blue-300 font-mono text-xs">
+                  {formatEth(myContribution)} ETH
+                </Badge>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Contribution Action Card */}
+        <Card className="bg-gray-900/80 border-gray-800/80 backdrop-blur shadow-2xl rounded-2xl">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
+              <Coins className="w-4 h-4 text-emerald-400" />
+              Contribute Sepolia ETH
+            </CardTitle>
+            <CardDescription className="text-xs text-gray-400">
+              Funds will be sent directly to the verified smart contract address.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {isActive ? (
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Input
+                      type="number"
+                      step="0.001"
+                      min="0.001"
+                      placeholder="0.005"
+                      value={contributionInput}
+                      onChange={(e) => setContributionInput(e.target.value)}
+                      disabled={txLoading}
+                      className="bg-gray-950/80 border-gray-700 text-white font-mono placeholder:text-gray-600 focus-visible:ring-emerald-500 pr-12 rounded-xl"
+                    />
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-500 pointer-events-none">
+                      ETH
+                    </span>
+                  </div>
+
+                  <Button
+                    onClick={handleContribute}
+                    disabled={txLoading}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl px-5 text-xs shadow-lg shadow-emerald-600/20 gap-1.5"
+                  >
+                    {txLoading ? (
+                      "Processing..."
+                    ) : account ? (
+                      <>
+                        Contribute <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      "Connect & Contribute"
+                    )}
+                  </Button>
+                </div>
+
+                {/* Quick Presets */}
+                <div className="flex items-center gap-2 text-xs text-gray-400">
+                  <span className="text-[11px]">Quick select:</span>
+                  {[0.001, 0.002, 0.005, 0.01].map((amt) => (
+                    <Button
+                      key={amt}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setContributionInput(amt.toString())}
+                      className="h-6 px-2 text-[10px] bg-gray-950/60 border-gray-800 hover:border-gray-700 text-gray-300 rounded-lg"
+                    >
+                      {amt} ETH
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 bg-gray-950 border border-gray-800 rounded-xl text-center text-xs text-gray-400">
+                This campaign has concluded and is no longer accepting contributions.
+              </div>
+            )}
+
+            {/* Owner Withdraw Action */}
+            {isOwner && (
+              <div className="pt-4 mt-2 border-t border-gray-800/80">
+                <div className="flex items-center justify-between flex-wrap gap-3">
+                  <div>
+                    <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                      Owner Control Panel
+                    </h3>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      Release all raised funds to your owner wallet when target or deadline is met.
+                    </p>
+                  </div>
+                  <Button
+                    onClick={handleWithdraw}
+                    disabled={txLoading || (!goalReached && isActive)}
+                    className="bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs rounded-xl shadow-md shadow-purple-600/20"
+                  >
+                    Withdraw Funds
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Transaction Alert / Status */}
+            {txStatus && (
+              <Alert
+                className={`mt-4 rounded-xl border ${
+                  txType === "success"
+                    ? "bg-emerald-950/50 border-emerald-800 text-emerald-200"
+                    : txType === "error"
+                    ? "bg-red-950/50 border-red-800 text-red-200"
+                    : "bg-blue-950/50 border-blue-800 text-blue-200"
+                }`}
+              >
+                {txType === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                ) : txType === "error" ? (
+                  <AlertCircle className="h-4 w-4 text-red-400" />
+                ) : (
+                  <Clock className="h-4 w-4 text-blue-400" />
+                )}
+                <AlertTitle className="text-xs font-semibold">Transaction Status</AlertTitle>
+                <AlertDescription className="text-xs mt-0.5">{txStatus}</AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Footer Meta & Explorer Links */}
+        <footer className="text-xs text-gray-500 space-y-2.5 pt-2">
+          <Separator className="bg-gray-800/60" />
+          <div className="flex items-center justify-between flex-wrap gap-2 pt-2">
+            <span>Verified Smart Contract:</span>
+            <a
+              href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono text-gray-300 hover:text-white flex items-center gap-1 transition"
             >
-              {txStatus}
-            </div>
-          )}
-        </section>
-
-        {/* Footer info & faucet links */}
-        <footer className="text-xs text-gray-500 pt-6 border-t border-gray-800/70 space-y-2">
-          <div className="flex justify-between items-center flex-wrap gap-2">
-            <span>Contract Address:</span>
-            <span className="font-mono text-gray-400">
-              {CONTRACT_ADDRESS ? (
-                <a
-                  href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline hover:text-gray-300"
-                >
-                  {CONTRACT_ADDRESS}
-                </a>
-              ) : (
-                "Not deployed / configured yet"
-              )}
-            </span>
+              {CONTRACT_ADDRESS ? `${CONTRACT_ADDRESS.slice(0, 10)}...${CONTRACT_ADDRESS.slice(-8)}` : "Not Configured"}
+              <ExternalLink className="w-3 h-3 text-gray-400" />
+            </a>
           </div>
+
           {campaignOwner && (
-            <div className="flex justify-between items-center flex-wrap gap-2">
-              <span>Beneficiary / Owner:</span>
-              <span className="font-mono text-gray-400">{campaignOwner}</span>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span>Beneficiary / Creator:</span>
+              <span className="font-mono text-gray-400">
+                {campaignOwner.slice(0, 10)}...{campaignOwner.slice(-8)}
+              </span>
             </div>
           )}
-          <div className="pt-2">
-            Need Sepolia ETH for testing? Get free faucet tokens at{" "}
+
+          <div className="text-[11px] text-gray-500 pt-1">
+            Need Sepolia ETH? Request from{" "}
             <a
               href="https://www.alchemy.com/faucets/ethereum-sepolia"
               target="_blank"
               rel="noreferrer"
               className="text-blue-400 hover:underline"
             >
-              Alchemy Sepolia Faucet
+              Alchemy Faucet
             </a>{" "}
             or{" "}
             <a
@@ -561,6 +650,6 @@ export default function Home() {
           </div>
         </footer>
       </div>
-    </main>
+    </div>
   );
 }
