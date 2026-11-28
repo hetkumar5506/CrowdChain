@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "./CrowdChainBadge.sol";
 
 /// @title CrowdChain - Non-Custodial Crowdfunding Protocol
 /// @notice Autonomous single campaign crowdfunding vault on Ethereum Sepolia
@@ -47,6 +48,7 @@ contract Crowdfunding is ReentrancyGuard {
     mapping(uint256 => mapping(address => bool)) public milestoneApprovals;
 
     mapping(address => uint256) public contributions;
+    CrowdChainBadge public badgeContract;
 
     // Events
     event ContributionReceived(address indexed contributor, uint256 amount, uint256 totalRaised);
@@ -92,6 +94,13 @@ contract Crowdfunding is ReentrancyGuard {
         milestones.push(Milestone("Core Prototype & Testnet", 4000, false, 0));
         milestones.push(Milestone("Final Delivery & Launch", 3000, false, 0));
 
+        // Deploy Soulbound Supporter Badge for this campaign
+        badgeContract = new CrowdChainBadge(
+            string(abi.encodePacked("CrowdChain Backer: ", title)),
+            "CCBADGE",
+            address(this)
+        );
+
         emit CampaignCreated(owner, title, goal, deadline);
     }
 
@@ -103,6 +112,11 @@ contract Crowdfunding is ReentrancyGuard {
 
         contributions[msg.sender] += msg.value;
         totalRaised += msg.value;
+
+        // Auto-mint on-chain Soulbound supporter badge if contributor does not have one yet
+        if (address(badgeContract) != address(0)) {
+            badgeContract.mintBadge(msg.sender, title);
+        }
 
         emit ContributionReceived(msg.sender, msg.value, totalRaised);
     }

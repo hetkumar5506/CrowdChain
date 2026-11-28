@@ -290,4 +290,32 @@ describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
       ).to.be.revertedWithCustomError(crowdfunding, "MilestoneAlreadyDisbursed");
     });
   });
+
+  describe("7. ERC-721 Soulbound Supporter Badges", function () {
+    it("Should automatically mint a Soulbound supporter badge on contribution", async function () {
+      const badgeAddress = await crowdfunding.badgeContract();
+      expect(badgeAddress).to.not.equal(ethers.ZeroAddress);
+
+      const badge = await ethers.getContractAt("CrowdChainBadge", badgeAddress);
+      expect(await badge.balanceOf(contributor1.address)).to.equal(0n);
+
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("0.1") });
+
+      expect(await badge.balanceOf(contributor1.address)).to.equal(1n);
+      expect(await badge.hasBadge(contributor1.address)).to.be.true;
+      const tokenId = await badge.backerTokenId(contributor1.address);
+      expect(await badge.ownerOf(tokenId)).to.equal(contributor1.address);
+    });
+
+    it("Should prevent transfer of Soulbound badge between users", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("0.1") });
+      const badgeAddress = await crowdfunding.badgeContract();
+      const badge = await ethers.getContractAt("CrowdChainBadge", badgeAddress);
+      const tokenId = await badge.backerTokenId(contributor1.address);
+
+      await expect(
+        badge.connect(contributor1).transferFrom(contributor1.address, contributor2.address, tokenId)
+      ).to.be.revertedWithCustomError(badge, "SoulboundNonTransferable");
+    });
+  });
 });
