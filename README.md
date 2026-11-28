@@ -40,6 +40,15 @@ Experience CrowdChain in action directly in your browser:
    - [Sepolia PoW Faucet](https://sepolia-faucet.pk910.de/)
 4. **Pledge & Verify**: Choose a quick preset (`+0.005`, `+0.01`, `+0.02`, or `Fill Goal`) and click **Contribute**. Once confirmed, click the floating toast notification to view your transaction receipt directly on **Sepolia Etherscan**!
 
+### 📸 Screenshots
+
+| Dark Mode | Light Mode |
+| :---: | :---: |
+| ![CrowdChain Dark Mode](./docs/screenshots/dark-mode.png) | ![CrowdChain Light Mode](./docs/screenshots/light-mode.png) |
+
+**Live Activity Feed & Protocol Mechanics**
+![CrowdChain Activity Feed](./docs/screenshots/activity-feed.png)
+
 ---
 
 ## 📖 Table of Contents
