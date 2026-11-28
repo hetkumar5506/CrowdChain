@@ -14,7 +14,7 @@
   A trustless, non-custodial, and verifiable crowdfunding dApp on Ethereum Sepolia featuring reentrancy-hardened smart contracts, real-time blockchain telemetry, and a responsive HeroUI interface with dual light/dark mode support.
 </p>
 
-[Live Contract on Sepolia Etherscan](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code) • [Audit Report](./AUDIT_REPORT.md) • [Getting Started](#-quick-start)
+[Live Contract on Sepolia Etherscan](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code) • [Getting Started](#-quick-start)
 
 </div>
 
@@ -29,7 +29,7 @@
 - [Tech Stack](#-tech-stack)
 - [Repository Structure](#-repository-structure)
 - [Smart Contract Deep Dive](#-smart-contract-deep-dive)
-- [Security & Quality Audits](#-security--quality-audits)
+- [Security & Testing](#-security--testing)
 - [Quick Start & Local Development](#-quick-start)
 - [Sepolia Deployment & Verification](#-sepolia-deployment--verification)
 - [Testing Suite](#-testing-suite)
@@ -155,7 +155,6 @@ crowdchain/
 │   ├── ponytail/                      # Senior dev simplicity guidelines
 │   └── shadcn/                        # Design system & component guides
 │
-├── AUDIT_REPORT.md                    # Formal Multi-Axis Security & Code Audit Report
 └── README.md                          # Project Documentation
 ```
 
@@ -192,14 +191,14 @@ function getContribution(address _contributor) external view returns (uint256);
 
 ---
 
-## 🛡️ Security & Quality Audits
+## 🛡️ Security & Testing
 
-The codebase underwent formal security and quality audits against installed industry-standard skills:
-- **`code-review-and-quality`**: Evaluated across correctness, readability, architecture, and performance.
-- **`security-audit` & `security-review`**: Validated zero secrets in git, strict input sanitization, non-reentrant logic, and zero-value check enforcement.
-- **`web-design-guidelines` & `hallmark`**: Verified accessible semantic markup (`role="progressbar"`, `aria-label`), keyboard navigation, contrast compliance, and single-signature focus.
-
-Read the complete [AUDIT_REPORT.md](./AUDIT_REPORT.md) for detailed analysis and findings.
+The protocol implements multiple defensive patterns:
+- **Checks-Effects-Interactions (CEI)** pattern strictly maintained across all value-bearing functions.
+- **OpenZeppelin `ReentrancyGuard`** guarding `contribute()` and `withdraw()`.
+- **Constructor parameter boundaries** ensuring non-zero goal and duration invariants.
+- **Non-custodial design:** zero intermediary funds custody.
+- **Frontend resilience:** dual-layer RPC fallbacks preventing silent query failures.
 
 ---
 
