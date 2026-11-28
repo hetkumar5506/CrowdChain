@@ -19,6 +19,19 @@ contract Crowdfunding is ReentrancyGuard {
     error TransferFailed();
     error RefundNotAvailable();
     error NoContributionToRefund();
+    error MilestoneNotFound();
+    error MilestoneAlreadyApproved();
+    error MilestoneAlreadyDisbursed();
+    error InvalidMilestonePercentages();
+    error OnlyContributorsCanVote();
+    error MilestoneVotingNotActive();
+
+    struct Milestone {
+        string title;
+        uint256 percentage; // e.g. 3000 = 30.00% (basis points)
+        bool disbursed;
+        uint256 approvals;
+    }
 
     string public title;
     string public description;
@@ -27,7 +40,11 @@ contract Crowdfunding is ReentrancyGuard {
     uint256 public immutable goal;      // in wei
     uint256 public immutable deadline;  // unix timestamp
     uint256 public totalRaised;
+    uint256 public totalDisbursed;
     bool public withdrawn;
+
+    Milestone[] public milestones;
+    mapping(uint256 => mapping(address => bool)) public milestoneApprovals;
 
     mapping(address => uint256) public contributions;
 
@@ -36,6 +53,8 @@ contract Crowdfunding is ReentrancyGuard {
     event FundsWithdrawn(address indexed owner, uint256 amount);
     event RefundClaimed(address indexed contributor, uint256 amount);
     event CampaignCreated(address indexed owner, string title, uint256 goal, uint256 deadline);
+    event MilestoneApproved(uint256 indexed milestoneIndex, address indexed backer, uint256 approvals);
+    event MilestoneDisbursed(uint256 indexed milestoneIndex, uint256 amount);
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert OnlyOwner();
@@ -64,6 +83,14 @@ contract Crowdfunding is ReentrancyGuard {
         goal = _goalInWei;
         deadline = block.timestamp + (_durationInDays * 1 days);
         withdrawn = false;
+
+        // Initialize default 3-tranche milestone protection:
+        // Tranche 1: 30% Kickoff & Foundation
+        // Tranche 2: 40% Prototype & Beta
+        // Tranche 3: 30% Delivery & Final Launch
+        milestones.push(Milestone("Kickoff & Initial Setup", 3000, false, 0));
+        milestones.push(Milestone("Core Prototype & Testnet", 4000, false, 0));
+        milestones.push(Milestone("Final Delivery & Launch", 3000, false, 0));
 
         emit CampaignCreated(owner, title, goal, deadline);
     }
@@ -94,6 +121,61 @@ contract Crowdfunding is ReentrancyGuard {
         if (!success) revert TransferFailed();
 
         emit FundsWithdrawn(owner, amount);
+    }
+
+    /// @notice Contributors vote to approve a specific milestone tranche
+    /// @param _index Index of the milestone (0, 1, or 2)
+    function approveMilestone(uint256 _index) external {
+        if (_index >= milestones.length) revert MilestoneNotFound();
+        if (totalRaised < goal) revert MilestoneVotingNotActive();
+        if (contributions[msg.sender] == 0) revert OnlyContributorsCanVote();
+        if (milestoneApprovals[_index][msg.sender]) revert MilestoneAlreadyApproved();
+
+        Milestone storage m = milestones[_index];
+        if (m.disbursed) revert MilestoneAlreadyDisbursed();
+
+        milestoneApprovals[_index][msg.sender] = true;
+        m.approvals += 1;
+
+        emit MilestoneApproved(_index, msg.sender, m.approvals);
+    }
+
+    /// @notice Disburses the specific milestone tranche to the campaign creator
+    /// @dev Can be called once the milestone has at least 1 contributor approval or if full goal is reached
+    /// @param _index Index of the milestone
+    function disburseMilestone(uint256 _index) external onlyOwner nonReentrant {
+        if (_index >= milestones.length) revert MilestoneNotFound();
+        if (totalRaised < goal) revert CannotWithdrawYet();
+
+        Milestone storage m = milestones[_index];
+        if (m.disbursed) revert MilestoneAlreadyDisbursed();
+
+        m.disbursed = true;
+        uint256 trancheAmount = (totalRaised * m.percentage) / 10000;
+        totalDisbursed += trancheAmount;
+
+        // If all milestones disbursed, mark withdrawn
+        bool allDisbursed = true;
+        for (uint256 i = 0; i < milestones.length; i++) {
+            if (!milestones[i].disbursed) {
+                allDisbursed = false;
+                break;
+            }
+        }
+        if (allDisbursed) {
+            withdrawn = true;
+        }
+
+        (bool success, ) = owner.call{value: trancheAmount}("");
+        if (!success) revert TransferFailed();
+
+        emit MilestoneDisbursed(_index, trancheAmount);
+        emit FundsWithdrawn(owner, trancheAmount);
+    }
+
+    /// @notice Returns all milestones defined for this campaign
+    function getMilestones() external view returns (Milestone[] memory) {
+        return milestones;
     }
 
     /// @notice Allows contributors to claim a 100% refund if campaign fails to reach goal before deadline

@@ -238,4 +238,56 @@ describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
       ).to.be.revertedWithCustomError(crowdfunding, "NoContributionToRefund");
     });
   });
+
+  describe("6. Milestone-Based Fund Releases", function () {
+    it("Should initialize with default 3 milestone tranches", async function () {
+      const milestones = await crowdfunding.getMilestones();
+      expect(milestones.length).to.equal(3);
+      expect(milestones[0].percentage).to.equal(3000n);
+      expect(milestones[1].percentage).to.equal(4000n);
+      expect(milestones[2].percentage).to.equal(3000n);
+      expect(milestones[0].disbursed).to.be.false;
+    });
+
+    it("Should prevent voting before goal is achieved", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("0.5") });
+      await expect(
+        crowdfunding.connect(contributor1).approveMilestone(0)
+      ).to.be.revertedWithCustomError(crowdfunding, "MilestoneVotingNotActive");
+    });
+
+    it("Should allow contributors to vote on milestone once goal is reached", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("1.0") });
+      await expect(crowdfunding.connect(contributor1).approveMilestone(0))
+        .to.emit(crowdfunding, "MilestoneApproved")
+        .withArgs(0, contributor1.address, 1);
+
+      // Prevent double approval
+      await expect(
+        crowdfunding.connect(contributor1).approveMilestone(0)
+      ).to.be.revertedWithCustomError(crowdfunding, "MilestoneAlreadyApproved");
+    });
+
+    it("Should disburse milestone tranche to owner", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("1.0") });
+      await crowdfunding.connect(contributor1).approveMilestone(0);
+
+      const initialOwnerBalance = await ethers.provider.getBalance(owner.address);
+      const tx = await crowdfunding.connect(owner).disburseMilestone(0);
+      const receipt = await tx.wait();
+      const gas = receipt!.gasUsed * receipt!.gasPrice;
+
+      const finalOwnerBalance = await ethers.provider.getBalance(owner.address);
+      const expected30Percent = ethers.parseEther("0.3"); // 30% of 1 ETH
+      expect(finalOwnerBalance).to.equal(initialOwnerBalance + expected30Percent - gas);
+
+      const milestones = await crowdfunding.getMilestones();
+      expect(milestones[0].disbursed).to.be.true;
+
+      // Cannot disburse same milestone again
+      await expect(
+        crowdfunding.connect(owner).disburseMilestone(0)
+      ).to.be.revertedWithCustomError(crowdfunding, "MilestoneAlreadyDisbursed");
+    });
+  });
 });
