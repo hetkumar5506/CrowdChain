@@ -97,9 +97,9 @@ flowchart TD
     Hook <--> MetaMask
     Hook -->|Failover Read Loop| RPC1 & RPC2 & RPC3 & RPC4
     RPC1 & RPC2 & RPC3 & RPC4 -->|JSON-RPC View Calls| Contract
-    MetaMask -->|Sign & Broadcast contribute() / withdraw()| Contract
+    MetaMask -->|"Sign & Broadcast contribute() / withdraw()"| Contract
     Contract --> Vault
-    Vault -->|withdraw() upon completion| Owner
+    Vault -->|"withdraw() upon completion"| Owner
 ```
 
 ---
