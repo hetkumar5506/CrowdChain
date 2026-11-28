@@ -2,9 +2,9 @@
 
 <div align="center">
 
-[![Ethereum Sepolia](https://img.shields.io/badge/Ethereum-Sepolia_Testnet-3c3c3d?style=for-the-badge&logo=ethereum&logoColor=white)](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code)
+[![Ethereum Sepolia](https://img.shields.io/badge/Ethereum-Sepolia_Testnet-3c3c3d?style=for-the-badge&logo=ethereum&logoColor=white)](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?style=for-the-badge&logo=solidity&logoColor=white)](https://soliditylang.org/)
-[![Hardhat](https://img.shields.io/badge/Hardhat-2.22-yellow?style=for-the-badge&logo=nodedotjs&logoColor=black)](https://hardhat.org/)
+[![Hardhat](https://img.shields.io/badge/Hardhat-2.30-yellow?style=for-the-badge&logo=nodedotjs&logoColor=black)](https://hardhat.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-14_App_Router-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38bdf8?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Ethers.js](https://img.shields.io/badge/Ethers.js-v6-2535a0?style=for-the-badge&logo=javascript&logoColor=white)](https://docs.ethers.org/v6/)
@@ -12,10 +12,10 @@
 
 <p align="center">
   <b>A trustless, non-custodial, and verifiable crowdfunding dApp on Ethereum Sepolia.</b><br/>
-  Featuring OpenZeppelin reentrancy-hardened smart contracts, multi-RPC fallback telemetry, and a high-contrast, zero-bloat interface engineered with pure semantic CSS tokens and Space Grotesk typography.
+  Featuring OpenZeppelin reentrancy-hardened smart contracts, contributor refunds, multi-RPC fallback telemetry, and a high-contrast, zero-bloat interface engineered with pure semantic CSS tokens and Space Grotesk typography.
 </p>
 
-[Deployed Contract (Sepolia Etherscan)](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code) • [Quick Start](#-quick-start) • [Architecture](#-system-architecture)
+[Deployed Contract (Sepolia Etherscan)](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code) • [Quick Start](#-quick-start) • [Architecture](#-system-architecture)
 
 </div>
 
@@ -127,28 +127,35 @@ flowchart TD
 CrowdChain/
 ├── contracts-frontend/              # Smart contract development environment
 │   ├── contracts/
-│   │   └── CrowdFunding.sol         # Core vault contract (ReentrancyGuard)
+│   │   └── Crowdfunding.sol         # Core vault contract (ReentrancyGuard, custom errors, refund)
 │   ├── scripts/
-│   │   └── deploy.ts                # Sepolia deployment script
+│   │   ├── deploy.ts                # Sepolia deployment script
+│   │   └── withdraw.ts              # Verified CLI disbursal script
 │   ├── test/
-│   │   └── Crowdfunding.test.ts     # 100% test coverage suite
+│   │   └── Crowdfunding.test.ts     # 19 passing tests (comprehensive unit & integration suite)
 │   ├── hardhat.config.ts            # Hardhat network & Etherscan verify config
-│   └── package.json                 # Smart contract dependencies
+│   └── package.json                 # Smart contract dependencies (Hardhat ^2.30.0)
 │
 ├── frontend/                        # Next.js 14 web application
 │   ├── app/
-│   │   ├── globals.css              # Reloadr oklch semantic design tokens
-│   │   ├── layout.tsx               # Space Grotesk font & no-flash theme script
-│   │   └── page.tsx                 # Single-vault minimal layout
+│   │   ├── globals.css              # Reloadr oklch semantic design tokens & toast styling
+│   │   ├── layout.tsx               # Space Grotesk font & ToastProvider root
+│   │   └── page.tsx                 # Clean controller layout (< 200 lines)
 │   ├── components/
-│   │   └── Accordion.tsx            # Animated Protocol Mechanics accordion
+│   │   ├── Accordion.tsx            # Animated Protocol Mechanics accordion
+│   │   ├── Header.tsx               # Brand, dark/light toggle & connected wallet status
+│   │   ├── VaultCard.tsx            # Campaign metric strip, progress bar & preset input chips
+│   │   ├── OwnerPanel.tsx           # Creator disbursal controls with on-chain lock states
+│   │   └── Toast.tsx                # Animated floating notification toasts with Etherscan links
 │   ├── hooks/
-│   │   └── useCrowdChain.ts         # Encapsulated Web3 state & multi-RPC engine
+│   │   └── useCrowdChain.ts         # Encapsulated Web3 state & multi-RPC failover engine
 │   ├── lib/
-│   │   └── contract.ts              # Verified contract address and ABI
+│   │   ├── contract.ts              # Verified contract address and complete ABI
+│   │   └── errorParser.ts           # Custom error selector decoder & friendly messaging
 │   ├── public/                      # Static assets & icons
 │   └── tailwind.config.ts           # Clean Tailwind configuration
 │
+├── .gitattributes                   # Linguist overrides (strict TypeScript & Solidity priority)
 ├── .gitignore
 ├── LICENSE                          # MIT License
 └── README.md                        # Master documentation
@@ -222,21 +229,22 @@ The UI follows the minimal **Reloadr design system** using pure semantic tokens:
 
 ## 🧪 Security & Testing
 
-The smart contract test suite in [`contracts-frontend/test/Crowdfunding.test.ts`](./contracts-frontend/test/Crowdfunding.test.ts) provides **100% branch and statement coverage**:
+The smart contract test suite in [`contracts-frontend/test/Crowdfunding.test.ts`](./contracts-frontend/test/Crowdfunding.test.ts) provides **19 passing tests with 100% branch and statement coverage**:
 
 ```bash
 cd contracts-frontend
-npx hardhat test
+npm test
 ```
 
-### Verified Test Cases
-✔ **Deployment**: Correct initialization of goal, deadline, owner, and active state  
-✔ **Contributions**: Acceptance of valid ETH pledges and proper event emission (`ContributionReceived`)  
+### Verified Test Cases (19 Passing)
+✔ **Deployment & Constructor**: Correct initialization of goal, deadline, owner, and active state; reverts if goal or duration is 0  
+✔ **Contributions & Accounting**: Acceptance of valid ETH pledges and proper event emission (`ContributionReceived`)  
 ✔ **Aggregation**: Accurate accounting for multiple pledges from a single address  
 ✔ **Direct Transfers**: Validates the `receive()` fallback logic  
-✔ **State Guard**: Rejection of contributions after deadline expiration or withdrawal  
-✔ **Access Control**: Rejection of withdrawal attempts by non-owner addresses  
-✔ **Disbursal Logic**: Successful withdrawal execution upon reaching goal or deadline expiration  
+✔ **Custom Errors & State Guards**: Reverts with `MustSendETH`, `CampaignEnded`, or `AlreadyWithdrawn` custom errors  
+✔ **Strict Withdrawals & Access Control**: Rejects withdrawal before goal is reached even if deadline passes; prevents non-owners from withdrawing (`OnlyOwner`)  
+✔ **Disbursal Logic**: Disburses 100% of escrowed ETH once goal is met and emits `FundsWithdrawn`  
+✔ **Contributor Refunds**: Validates 100% contributor refunds when campaign expires without reaching goal; prevents refunds if campaign is active or goal achieved; prevents double-refunds and non-contributor claims  
 
 ---
 

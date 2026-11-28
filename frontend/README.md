@@ -31,15 +31,20 @@ This directory contains the user interface for **CrowdChain**, a decentralized c
 ```text
 frontend/
 ├── app/
-│   ├── globals.css         # Reloadr oklch semantic token system & component styles
-│   ├── layout.tsx          # Space Grotesk font configuration & no-flash theme script
-│   └── page.tsx            # Single-vault interface & transaction state machine
+│   ├── globals.css         # Reloadr oklch semantic token system & toast styles
+│   ├── layout.tsx          # Space Grotesk font configuration & ToastProvider root
+│   └── page.tsx            # Clean controller layout orchestrating modular components
 ├── components/
-│   └── Accordion.tsx       # Animated Protocol Mechanics accordion component
+│   ├── Accordion.tsx       # Animated Protocol Mechanics accordion component
+│   ├── Header.tsx          # App header with brand tag, theme toggle, and wallet status
+│   ├── VaultCard.tsx       # Live vault metrics, progress bar, refund state, and preset chips
+│   ├── OwnerPanel.tsx      # Verified creator disbursal controls
+│   └── Toast.tsx           # Floating toast notification system with Etherscan links
 ├── hooks/
 │   └── useCrowdChain.ts    # Web3 state machine, wallet lifecycle & multi-RPC failover
 ├── lib/
-│   └── contract.ts         # Contract address & ABI definition
+│   ├── contract.ts         # Contract address & updated ABI definition
+│   └── errorParser.ts      # Custom error selector parser & human-friendly translations
 ├── public/                 # Static assets & favicon
 ├── package.json
 └── tailwind.config.ts
