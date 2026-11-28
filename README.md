@@ -1,4 +1,7 @@
-# CrowdChain — Decentralized Crowdfunding Protocol
+<h1>
+  CrowdChain — Decentralized Crowdfunding Protocol
+  <img src="./docs/icons/logo-symbol.svg" height="49" alt="CrowdChain" style="vertical-align: middle; margin-left: 12px; margin-bottom: 4px;" />
+</h1>
 
 <div align="center">
 
