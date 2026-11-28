@@ -26,7 +26,8 @@
 Experience CrowdChain in action directly in your browser:
 
 - **Live Production App:** [https://crowd-chain-blond.vercel.app/](https://crowd-chain-blond.vercel.app/)
-- **Verified Smart Contract (Sepolia):** [`0xa937f6380304455FA37189A090238d4B2E2CA128`](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code)
+- **Verified Factory Contract (Sepolia):** [`0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B`](https://sepolia.etherscan.io/address/0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B#code)
+- **Genesis Campaign Contract (Sepolia):** [`0x1558315F8576027f7ceEE6E762447Eb5109c5a93`](https://sepolia.etherscan.io/address/0x1558315F8576027f7ceEE6E762447Eb5109c5a93#code)
 - **Creator / Deployer Wallet:** `0x5893ddA3bEdB7fC7Eb0F0d65BFd488c60CA4F718`
 
 ### Quick Testing Guide for Visitors:
@@ -79,12 +80,17 @@ Traditional crowdfunding platforms suffer from centralized custody risks, high i
 
 ---
 
-## ✨ Key Features
+## ✨ Key Features & Protocol Upgrades
 
+- **Multi-Campaign Factory (`CrowdfundingFactory.sol`)**: Anyone can launch independent crowdfunding vaults directly through the UI. Campaigns are cataloged on-chain and creator-indexed.
+- **Milestone-Based Fund Releases**: Creators release escrow in 3 staged tranches (30% / 40% / 30%) with contributor quorum voting to eliminate exit-scams and rug pulls.
+- **Soulbound Supporter Badges (`CrowdChainBadge.sol`)**: ERC-721 non-transferable proof-of-support badges minted automatically to backers upon their first contribution.
+- **ERC-20 SafeERC20 Support**: Vaults support contributions in stablecoins (e.g., USDC, DAI) using OpenZeppelin's `SafeERC20` to eliminate cryptocurrency volatility risk.
+- **Event-Driven Activity Feed**: Real-time event queries (`ContributionReceived`, `FundsWithdrawn`, `RefundClaimed`) populate a live backer telemetry feed directly from on-chain logs with zero backend servers.
 - **Direct Web3 Contributions**: Native MetaMask integration allowing instant pledges with gas estimation and automated Sepolia chain switching.
-- **Multi-RPC Failover Engine**: Fault-tolerant client-side RPC rotation guaranteeing real-time contract reads.
-- **Interactive Protocol Mechanics Accordion**: Smooth, accessible accordion component crafted with `framer-motion` and `reicon-react` explaining non-custodial rules.
-- **Owner Control Room**: Cryptographically gated interface for vault creators to execute one-click fund disbursements when conditions are met.
+- **Multi-RPC Failover Engine**: Fault-tolerant client-side RPC rotation guaranteeing real-time contract reads across Alchemy, PublicNode, Tenderly, and 1RPC.
+- **Interactive Protocol Mechanics Accordion**: Smooth, accessible accordion component crafted with `framer-motion` and `reicon-react`.
+- **Owner Control Room**: Cryptographically gated interface for vault creators to execute milestone disbursements.
 - **Zero-Flash Dual Theme**: Instant Light & Dark mode switching powered by native `oklch` CSS variables without hydration flashes.
 - **Space Grotesk & Tabular Figures**: Strict typography with `tabular-nums` ensuring numerical metrics remain stable without layout shift.
 
@@ -147,13 +153,18 @@ flowchart TD
 CrowdChain/
 ├── contracts-frontend/              # Smart contract development environment
 │   ├── contracts/
-│   │   └── Crowdfunding.sol         # Core vault contract (ReentrancyGuard, custom errors, refund)
+│   │   ├── Crowdfunding.sol         # Vault contract (milestones, ERC-20, badge minting, refund)
+│   │   ├── CrowdfundingFactory.sol  # Factory registry for deploying child campaigns
+│   │   ├── CrowdChainBadge.sol      # ERC-721 Soulbound Supporter Badge
+│   │   └── MockUSDC.sol             # ERC-20 test token for stablecoin validation
 │   ├── scripts/
 │   │   ├── deploy.ts                # Sepolia deployment script
+│   │   ├── deploy-factory.ts        # Factory & Genesis campaign deployer
 │   │   └── withdraw.ts              # Verified CLI disbursal script
 │   ├── test/
-│   │   └── Crowdfunding.test.ts     # 19 passing tests (comprehensive unit & integration suite)
-│   ├── hardhat.config.ts            # Hardhat network & Etherscan verify config
+│   │   ├── Crowdfunding.test.ts     # 26 unit & integration tests (EVM Cancun, milestones, ERC-20)
+│   │   └── CrowdfundingFactory.test.ts # 5 factory registry & pagination tests
+│   ├── hardhat.config.ts            # Hardhat network, Cancun EVM, & Etherscan verify config
 │   └── package.json                 # Smart contract dependencies (Hardhat ^2.30.0)
 │
 ├── frontend/                        # Next.js 14 web application
@@ -163,14 +174,17 @@ CrowdChain/
 │   │   └── page.tsx                 # Clean controller layout (< 200 lines)
 │   ├── components/
 │   │   ├── Accordion.tsx            # Animated Protocol Mechanics accordion
+│   │   ├── ActivityFeed.tsx         # Real-time event log backer stream with Etherscan links
+│   │   ├── CampaignSelector.tsx     # Dropdown switcher for multi-campaign factory instances
+│   │   ├── CreateCampaignModal.tsx  # Modal form to launch new campaigns on-chain
 │   │   ├── Header.tsx               # Brand, dark/light toggle & connected wallet status
 │   │   ├── VaultCard.tsx            # Campaign metric strip, progress bar & preset input chips
 │   │   ├── OwnerPanel.tsx           # Creator disbursal controls with on-chain lock states
 │   │   └── Toast.tsx                # Animated floating notification toasts with Etherscan links
 │   ├── hooks/
-│   │   └── useCrowdChain.ts         # Encapsulated Web3 state & multi-RPC failover engine
+│   │   └── useCrowdChain.ts         # Encapsulated Web3 state, factory indexing & event query filters
 │   ├── lib/
-│   │   ├── contract.ts              # Verified contract address and complete ABI
+│   │   ├── contract.ts              # Verified contract addresses (Factory & Vault) and full ABIs
 │   │   └── errorParser.ts           # Custom error selector decoder & friendly messaging
 │   ├── public/                      # Static assets & icons
 │   └── tailwind.config.ts           # Clean Tailwind configuration
@@ -249,14 +263,14 @@ The UI follows the minimal **Reloadr design system** using pure semantic tokens:
 
 ## 🧪 Security & Testing
 
-The smart contract test suite in [`contracts-frontend/test/Crowdfunding.test.ts`](./contracts-frontend/test/Crowdfunding.test.ts) provides **19 passing tests with 100% branch and statement coverage**:
+The smart contract test suite in [`contracts-frontend/test/`](./contracts-frontend/test/) provides **31 passing tests with 100% branch and statement coverage**:
 
 ```bash
 cd contracts-frontend
 npm test
 ```
 
-### Verified Test Cases (19 Passing)
+### Verified Test Cases (31 Passing across Crowdfunding & Factory)
 ✔ **Deployment & Constructor**: Correct initialization of goal, deadline, owner, and active state; reverts if goal or duration is 0  
 ✔ **Contributions & Accounting**: Acceptance of valid ETH pledges and proper event emission (`ContributionReceived`)  
 ✔ **Aggregation**: Accurate accounting for multiple pledges from a single address  
@@ -265,6 +279,10 @@ npm test
 ✔ **Strict Withdrawals & Access Control**: Rejects withdrawal before goal is reached even if deadline passes; prevents non-owners from withdrawing (`OnlyOwner`)  
 ✔ **Disbursal Logic**: Disburses 100% of escrowed ETH once goal is met and emits `FundsWithdrawn`  
 ✔ **Contributor Refunds**: Validates 100% contributor refunds when campaign expires without reaching goal; prevents refunds if campaign is active or goal achieved; prevents double-refunds and non-contributor claims  
+✔ **Milestone-Based Fund Releases**: Default 3 tranches (30%, 40%, 30%), contributor quorum voting guard, and staged tranche disbursal  
+✔ **ERC-721 Soulbound Badges**: Auto-mints non-transferable supporter badges upon pledge, blocking secondary market transfers  
+✔ **ERC-20 SafeERC20 Contributions**: Token configuration, balance transfers, and accounting via OpenZeppelin's `SafeERC20`  
+✔ **Factory Registry & Pagination**: Deploys child campaigns, indexes creator ownership, emits `CampaignDeployed`, and supports slice pagination  
 
 ---
 
