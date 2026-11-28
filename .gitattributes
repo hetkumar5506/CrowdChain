@@ -1,0 +1,12 @@
+# GitHub Linguist Language Detection Configuration
+# Ensure only core codebase files are counted
+
+*.sol linguist-detectable=true
+*.ts linguist-detectable=true
+*.tsx linguist-detectable=true
+*.css linguist-detectable=true
+
+# Ignore build artifacts, configs, and documentation from language stats
+*.json linguist-documentation
+*.md linguist-documentation
+*.mjs linguist-documentation

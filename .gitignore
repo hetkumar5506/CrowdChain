@@ -23,6 +23,10 @@ frontend/out/
 contracts-frontend/.env
 frontend/.env.local
 
+# Local AI / Agent tooling
+.agents/
+skills-lock.json
+
 # Logs and debug
 npm-debug.log*
 yarn-debug.log*
