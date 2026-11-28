@@ -27,9 +27,10 @@ jobs:
           node-version: 20
 
       - name: Install Contract Dependencies
-        # npm ci with cross-platform optionalDependencies (e.g. @nomicfoundation/edr on Linux vs macOS)
-        # requires npm install to fetch the host-specific binary binding
-        run: npm install
+        run: |
+          rm -f package-lock.json
+          npm install
+          npm install --no-save @nomicfoundation/edr-linux-x64-gnu
 
       - name: Compile Contracts
         run: npx hardhat compile
