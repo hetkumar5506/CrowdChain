@@ -3,6 +3,20 @@
 import { useState, useEffect, useCallback } from "react";
 import { ethers } from "ethers";
 import { CONTRACT_ADDRESS, CONTRACT_ABI } from "@/lib/contract";
+import { useTheme } from "next-themes";
+import {
+  Card,
+  CardHeader,
+  CardBody,
+  CardFooter,
+  Button,
+  Input,
+  Progress,
+  Chip,
+  Divider,
+  Snippet,
+  Tooltip,
+} from "@heroui/react";
 import {
   Ethereum,
   EmptyWallet,
@@ -13,13 +27,19 @@ import {
   CheckCircle,
   Link2,
   Crown,
+  Flash,
+  Global,
 } from "reicon-react";
 
 const SEPOLIA_CHAIN_ID = "0xaa36a7";
 const SEPOLIA_CHAIN_ID_DECIMAL = 11155111;
-const FALLBACK_RPC = "https://rpc.sepolia.org";
-const DEFAULT_RPC =
-  process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || FALLBACK_RPC;
+
+const RPC_ENDPOINTS = [
+  process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL,
+  "https://ethereum-sepolia-rpc.publicnode.com",
+  "https://sepolia.gateway.tenderly.co",
+  "https://1rpc.io/sepolia",
+].filter(Boolean) as string[];
 
 function formatEth(value: string | number, maxDecimals = 4): string {
   const num = typeof value === "string" ? parseFloat(value) : value;
@@ -42,6 +62,9 @@ function formatCountdown(totalSeconds: number): string {
 }
 
 export default function Home() {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
   const [signer, setSigner] = useState<ethers.JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string>("");
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
@@ -66,54 +89,90 @@ export default function Home() {
   const [txStatus, setTxStatus] = useState<string | null>(null);
   const [txType, setTxType] = useState<"info" | "success" | "error" | null>(null);
 
-  const getReadOnlyContract = useCallback(() => {
-    if (!CONTRACT_ADDRESS) return null;
-    try {
-      const readProvider = new ethers.JsonRpcProvider(DEFAULT_RPC);
-      return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
-    } catch {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const getProvider = useCallback((): ethers.Provider => {
+    if (typeof window !== "undefined" && window.ethereum) {
       try {
-        const fallbackProvider = new ethers.JsonRpcProvider(FALLBACK_RPC);
-        return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, fallbackProvider);
+        return new ethers.BrowserProvider(window.ethereum);
       } catch {
-        return null;
+        // fallback
       }
     }
+    return new ethers.JsonRpcProvider(RPC_ENDPOINTS[0]);
   }, []);
 
   const loadPublicCampaignData = useCallback(async () => {
-    const contract = getReadOnlyContract();
-    if (!contract) {
+    if (!CONTRACT_ADDRESS) {
       setDataLoading(false);
       return;
     }
 
-    try {
-      setDataLoading(true);
-      const [progress, timeLeftBn, ownerAddr] = await Promise.all([
-        contract.getProgress(),
-        contract.getTimeLeft(),
-        contract.owner(),
-      ]);
+    setDataLoading(true);
 
-      setRaised(ethers.formatEther(progress.raised));
-      setGoal(ethers.formatEther(progress.goal_));
-      setPercentage(Number(progress.percentage));
-      setIsActive(progress.isActive);
-      setGoalReached(progress.goalReached);
-      setTimeLeft(Number(timeLeftBn));
-      setCampaignOwner(ownerAddr);
-    } catch (err) {
-      console.warn("Public query warning:", err);
-    } finally {
-      setDataLoading(false);
+    for (const rpc of RPC_ENDPOINTS) {
+      try {
+        const provider = new ethers.JsonRpcProvider(rpc);
+        const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+
+        const [progress, timeLeftBn, ownerAddr] = await Promise.all([
+          contract.getProgress(),
+          contract.getTimeLeft(),
+          contract.owner(),
+        ]);
+
+        const raisedEther = ethers.formatEther(progress.raised);
+        const goalEther = ethers.formatEther(progress.goal_);
+        const pct = Number(progress.percentage);
+
+        setRaised(raisedEther);
+        setGoal(goalEther);
+        setPercentage(pct);
+        setIsActive(progress.isActive);
+        setGoalReached(progress.goalReached);
+        setTimeLeft(Number(timeLeftBn));
+        setCampaignOwner(ownerAddr);
+
+        setDataLoading(false);
+        return;
+      } catch (err) {
+        console.warn(`RPC ${rpc} error:`, err);
+      }
     }
-  }, [getReadOnlyContract]);
+
+    if (typeof window !== "undefined" && window.ethereum) {
+      try {
+        const browserProvider = new ethers.BrowserProvider(window.ethereum);
+        const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, browserProvider);
+
+        const [progress, timeLeftBn, ownerAddr] = await Promise.all([
+          contract.getProgress(),
+          contract.getTimeLeft(),
+          contract.owner(),
+        ]);
+
+        setRaised(ethers.formatEther(progress.raised));
+        setGoal(ethers.formatEther(progress.goal_));
+        setPercentage(Number(progress.percentage));
+        setIsActive(progress.isActive);
+        setGoalReached(progress.goalReached);
+        setTimeLeft(Number(timeLeftBn));
+        setCampaignOwner(ownerAddr);
+      } catch (e) {
+        console.error("Browser fallback error:", e);
+      }
+    }
+
+    setDataLoading(false);
+  }, []);
 
   const loadUserData = useCallback(
     async (userAddress: string) => {
-      const contract = getReadOnlyContract();
-      if (!contract) return;
+      if (!CONTRACT_ADDRESS) return;
+      const provider = getProvider();
+      const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
 
       try {
         const [contrib, ownerAddr] = await Promise.all([
@@ -123,10 +182,10 @@ export default function Home() {
         setMyContribution(ethers.formatEther(contrib));
         setIsOwner(ownerAddr.toLowerCase() === userAddress.toLowerCase());
       } catch (err) {
-        console.error("Error reading user data:", err);
+        console.error("User data error:", err);
       }
     },
-    [getReadOnlyContract]
+    [getProvider]
   );
 
   const checkNetwork = async (browserProvider: ethers.BrowserProvider) => {
@@ -213,10 +272,10 @@ export default function Home() {
         value: ethers.parseEther(contributionInput),
       });
 
-      setTxStatus("Broadcasting to Sepolia... waiting for confirmation.");
+      setTxStatus("Broadcasting to Sepolia... awaiting block confirmation.");
       await tx.wait();
       setTxType("success");
-      setTxStatus("Contribution confirmed on-chain.");
+      setTxStatus("Contribution confirmed on-chain! 🎉");
       setContributionInput("");
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
@@ -237,7 +296,7 @@ export default function Home() {
 
     setTxLoading(true);
     setTxType("info");
-    setTxStatus("Confirm withdrawal in your wallet...");
+    setTxStatus("Confirm withdrawal in MetaMask...");
 
     try {
       const writableContract = new ethers.Contract(
@@ -249,7 +308,7 @@ export default function Home() {
       setTxStatus("Withdrawal submitted... awaiting confirmation.");
       await tx.wait();
       setTxType("success");
-      setTxStatus("Funds released to owner address.");
+      setTxStatus("Funds released to owner address! 🎉");
 
       await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
     } catch (err: unknown) {
@@ -306,274 +365,361 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [loadPublicCampaignData, loadUserData, account]);
 
+  const toggleTheme = () => {
+    setTheme(theme === "light" ? "dark" : "light");
+  };
+
   return (
-    <div className="min-h-screen bg-[#07090e] text-[#f1f3f7] selection:bg-[#38bdf8]/30 selection:text-white font-sans antialiased overflow-x-clip">
-      {/* Precision Frame Container */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-        
-        {/* Header Bar */}
-        <header className="flex items-center justify-between border-b border-[#182030] pb-6">
+    <div className="min-h-screen transition-colors duration-200">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        {/* HeroUI Header Navigation */}
+        <header className="flex items-center justify-between p-4 bg-content1/80 backdrop-blur-md border border-divider rounded-2xl shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-md bg-[#0e1626] border border-[#23314d] flex items-center justify-center text-[#38bdf8]">
-              <Ethereum size={20} />
+            <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+              <Ethereum size={22} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-bold tracking-tight text-white uppercase">
-                  CrowdChain
-                </span>
-                <span className="text-[11px] font-mono text-[#38bdf8] bg-[#38bdf8]/10 border border-[#38bdf8]/20 px-1.5 py-0.5 rounded">
+                <span className="font-bold tracking-tight text-lg">CrowdChain</span>
+                <Chip size="sm" color="primary" variant="flat" className="font-mono text-[10px]">
                   Sepolia
-                </span>
+                </Chip>
               </div>
-              <p className="text-xs text-[#70809b]">Trustless Crowdfunding Smart Contract</p>
+              <p className="text-xs text-default-500">Autonomous Ethereum Crowdfunding Protocol</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            {/* Theme Toggle Button */}
+            {mounted && (
+              <Button
+                isIconOnly
+                variant="flat"
+                size="sm"
+                aria-label="Toggle Theme"
+                onClick={toggleTheme}
+                className="text-default-600 rounded-xl"
+              >
+                {theme === "light" ? "🌙" : "☀️"}
+              </Button>
+            )}
+
             {account ? (
-              <div className="flex items-center gap-2 bg-[#0d1424] border border-[#1f2c47] px-3 py-1.5 rounded-md font-mono text-xs">
-                <span className="w-2 h-2 rounded-full bg-[#10b981]" />
-                <span className="text-[#cbd5e1]">{account.slice(0, 6)}…{account.slice(-4)}</span>
+              <div className="flex items-center gap-2 bg-content2 border border-divider px-3 py-1.5 rounded-xl text-xs font-mono">
+                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+                <span>{account.slice(0, 6)}…{account.slice(-4)}</span>
                 {isOwner && (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-[#fbbf24] bg-[#fbbf24]/10 border border-[#fbbf24]/20 px-1.5 py-0.2 rounded font-semibold uppercase">
-                    <Crown size={10} /> Owner
-                  </span>
+                  <Chip size="sm" color="warning" variant="flat" startContent={<Crown size={12} />} className="text-[10px] h-5">
+                    Owner
+                  </Chip>
                 )}
               </div>
             ) : (
-              <button
-                onClick={connectWallet}
-                className="inline-flex items-center gap-2 bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#07090e] px-4 py-2 rounded-md font-medium text-xs tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38bdf8]"
+              <Button
+                color="primary"
+                size="sm"
+                variant="shadow"
+                onPress={connectWallet}
+                startContent={<EmptyWallet size={16} />}
+                className="font-semibold rounded-xl text-xs"
               >
-                <EmptyWallet size={15} />
                 Connect Wallet
-              </button>
+              </Button>
             )}
           </div>
         </header>
 
-        {/* Network Error Alert */}
+        {/* Network Warning Banner */}
         {isWrongNetwork && (
-          <div role="alert" className="flex items-center justify-between p-4 bg-red-950/40 border border-red-800/60 rounded-md text-xs text-red-200 font-sans">
+          <div className="flex items-center justify-between p-4 bg-danger-50 border border-danger-200 dark:bg-danger-950/40 dark:border-danger-800 rounded-xl text-danger-700 dark:text-danger-200 text-xs">
             <div className="flex items-center gap-2">
-              <AlertCircle size={16} className="text-red-400 shrink-0" />
-              <span>Wallet is on an unsupported network. Switch to Sepolia testnet to interact.</span>
+              <AlertCircle size={18} className="text-danger shrink-0" />
+              <span>Wallet connected to an unsupported network. Please switch to Ethereum Sepolia.</span>
             </div>
-            <button
-              onClick={switchNetwork}
-              className="bg-red-600 hover:bg-red-500 text-white font-semibold px-3 py-1 rounded text-xs cursor-pointer ml-3 shrink-0"
+            <Button
+              color="danger"
+              size="sm"
+              onPress={switchNetwork}
+              className="text-xs font-semibold"
             >
               Switch Chain
-            </button>
+            </Button>
           </div>
         )}
 
-        {/* Hero Section: The Offer & Live Numbers (Hallmark Single Signature Focus) */}
-        <section className="bg-[#0b111e] border border-[#1b253b] rounded-lg p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-xs text-[#70809b] font-mono uppercase tracking-wider">
-              Live Contract Vault
-            </span>
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono uppercase font-semibold border ${
-              isActive 
-                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                : "bg-red-500/10 text-red-400 border-red-500/20"
-            }`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-400" : "bg-red-400"}`} />
-              {isActive ? "Accepting ETH" : "Closed"}
-            </span>
-          </div>
-
-          {/* Raised Display */}
-          <div className="space-y-1">
-            <span className="text-xs text-[#70809b] font-sans block">Total Raised to Date</span>
-            <div className="flex items-baseline gap-3 flex-wrap">
-              <span className="text-5xl sm:text-6xl font-extrabold font-mono tracking-tight text-white">
-                {dataLoading ? "..." : formatEth(raised)}
-              </span>
-              <span className="text-2xl font-bold font-mono text-[#38bdf8]">ETH</span>
-              <span className="text-xs text-[#70809b] ml-auto font-mono">
-                Target: <strong className="text-white">{formatEth(goal)} ETH</strong>
+        {/* Main Campaign Hero Card (HeroUI Card) */}
+        <Card className="border border-divider shadow-md bg-content1 backdrop-blur-md rounded-2xl overflow-hidden">
+          <CardHeader className="flex justify-between items-center pb-2 px-6 pt-6">
+            <div className="flex items-center gap-2">
+              <Flash size={16} className="text-primary" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-default-500">
+                Verified Smart Contract Vault
               </span>
             </div>
-          </div>
-
-          {/* Progress Indicator */}
-          <div className="space-y-2">
-            <div 
-              role="progressbar" 
-              aria-valuenow={Math.min(percentage, 100)} 
-              aria-valuemin={0} 
-              aria-valuemax={100}
-              className="w-full bg-[#141d30] h-3 rounded-full overflow-hidden p-0.5 border border-[#202d4a]"
+            <Chip
+              color={isActive ? "success" : "danger"}
+              variant="flat"
+              size="sm"
+              className="font-semibold text-xs"
             >
-              <div
-                className="h-full bg-[#38bdf8] rounded-full transition-[width] duration-500 ease-out"
-                style={{ width: `${Math.min(percentage, 100)}%` }}
+              {isActive ? "Funding Active" : "Campaign Closed"}
+            </Chip>
+          </CardHeader>
+
+          <CardBody className="px-6 py-4 space-y-6">
+            {/* Raised Display */}
+            <div className="p-5 bg-content2/60 border border-divider rounded-xl flex items-baseline justify-between flex-wrap gap-4">
+              <div>
+                <span className="text-xs text-default-500 uppercase tracking-wider block font-medium">
+                  Total Value Raised
+                </span>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-4xl sm:text-5xl font-extrabold font-mono tracking-tight text-foreground">
+                    {dataLoading ? "..." : formatEth(raised)}
+                  </span>
+                  <span className="text-xl font-bold text-primary font-mono">ETH</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-xs text-default-500 uppercase tracking-wider block font-medium">
+                  Target Goal
+                </span>
+                <span className="text-xl font-bold font-mono text-foreground mt-1 block">
+                  {dataLoading ? "..." : `${formatEth(goal)} ETH`}
+                </span>
+              </div>
+            </div>
+
+            {/* HeroUI Progress Bar */}
+            <div className="space-y-2">
+              <div className="flex justify-between text-xs text-default-600 font-medium">
+                <span>Funding Progress</span>
+                <span className="font-bold font-mono">{percentage.toFixed(1)}%</span>
+              </div>
+              <Progress
+                aria-label="Crowdfunding progress"
+                value={Math.min(percentage, 100)}
+                color={goalReached ? "success" : "primary"}
+                className="h-3"
               />
-            </div>
-            <div className="flex justify-between text-xs font-mono text-[#70809b]">
-              <span>{percentage.toFixed(1)}% reached</span>
-              <span>{goalReached ? "Goal reached" : `${(100 - Math.min(percentage, 100)).toFixed(1)}% remaining`}</span>
-            </div>
-          </div>
-
-          {/* Verified Technical Facts Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
-            <div className="bg-[#0e1626] border border-[#1b2742] p-3.5 rounded-md">
-              <div className="flex items-center gap-1.5 text-[#70809b] mb-1">
-                <Clock size={14} className="text-[#38bdf8]" />
-                <span className="text-[11px] font-sans">Deadline</span>
+              <div className="flex justify-between text-[11px] text-default-500">
+                <span>0 ETH</span>
+                <span>{goalReached ? "Target Achieved 🎉" : `${(100 - Math.min(percentage, 100)).toFixed(1)}% remaining`}</span>
+                <span>{formatEth(goal)} ETH</span>
               </div>
-              <span className="font-mono text-white font-semibold">
-                {formatCountdown(timeLeft)}
-              </span>
             </div>
 
-            <div className="bg-[#0e1626] border border-[#1b2742] p-3.5 rounded-md">
-              <div className="flex items-center gap-1.5 text-[#70809b] mb-1">
-                <ShieldCheck size={14} className="text-emerald-400" />
-                <span className="text-[11px] font-sans">Security Guard</span>
+            {/* 3 Metric Tiles */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3.5 bg-content2/50 border border-divider rounded-xl flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-warning/10 text-warning">
+                  <Clock size={18} />
+                </div>
+                <div>
+                  <span className="text-[11px] text-default-500 block">Time Left</span>
+                  <span className="text-xs font-bold font-mono text-foreground">
+                    {formatCountdown(timeLeft)}
+                  </span>
+                </div>
               </div>
-              <span className="font-mono text-emerald-400 font-semibold">
-                OpenZeppelin NonReentrant
-              </span>
-            </div>
 
-            <div className="bg-[#0e1626] border border-[#1b2742] p-3.5 rounded-md">
-              <div className="flex items-center gap-1.5 text-[#70809b] mb-1">
-                <Ethereum size={14} className="text-[#38bdf8]" />
-                <span className="text-[11px] font-sans">Your Contribution</span>
+              <div className="p-3.5 bg-content2/50 border border-divider rounded-xl flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-success/10 text-success">
+                  <ShieldCheck size={18} />
+                </div>
+                <div>
+                  <span className="text-[11px] text-default-500 block">Security Guard</span>
+                  <span className="text-xs font-bold font-mono text-success">
+                    NonReentrant
+                  </span>
+                </div>
               </div>
-              <span className="font-mono text-white font-semibold">
-                {account ? `${formatEth(myContribution)} ETH` : "Connect wallet"}
-              </span>
-            </div>
-          </div>
-        </section>
 
-        {/* Action Panel: Contribute & Withdraw */}
-        <section className="bg-[#0b111e] border border-[#1b253b] rounded-lg p-6 sm:p-8 space-y-5">
-          <div className="flex items-center justify-between">
+              <div className="p-3.5 bg-content2/50 border border-divider rounded-xl flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                  <Global size={18} />
+                </div>
+                <div>
+                  <span className="text-[11px] text-default-500 block">Consensus Chain</span>
+                  <span className="text-xs font-bold font-mono text-foreground">
+                    Sepolia (11155111)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Contributor Balance Tile */}
+            {account && (
+              <div className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-xl">
+                <span className="text-xs text-default-700">Your connected wallet contributions:</span>
+                <Chip color="primary" variant="flat" className="font-mono font-bold text-xs">
+                  {formatEth(myContribution)} ETH
+                </Chip>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+
+        {/* Action Panel Card */}
+        <Card className="border border-divider shadow-md bg-content1 rounded-2xl">
+          <CardHeader className="px-6 pt-6 pb-2">
             <div>
-              <h2 className="text-base font-bold text-white tracking-tight">Contribute to Campaign</h2>
-              <p className="text-xs text-[#70809b] mt-0.5">ETH is locked directly in the Sepolia contract address.</p>
+              <h2 className="text-lg font-bold text-foreground">Support This Campaign</h2>
+              <p className="text-xs text-default-500">
+                Transactions transfer Sepolia ETH directly into the verified smart contract vault.
+              </p>
             </div>
-          </div>
+          </CardHeader>
 
-          {isActive ? (
-            <div className="space-y-3">
-              <div className="flex gap-2.5">
-                <div className="relative flex-1">
-                  <input
+          <CardBody className="px-6 py-4 space-y-4">
+            {isActive ? (
+              <div className="space-y-3">
+                <div className="flex gap-2.5 items-center">
+                  <Input
                     type="number"
                     step="0.001"
                     min="0.001"
-                    placeholder="0.005"
+                    placeholder="0.01"
                     value={contributionInput}
-                    onChange={(e) => setContributionInput(e.target.value)}
+                    onValueChange={setContributionInput}
                     disabled={txLoading}
-                    className="w-full bg-[#0e1626] border border-[#22304d] rounded-md px-3.5 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-[#38bdf8] transition-colors"
+                    endContent={<span className="text-xs font-mono font-semibold text-default-400">ETH</span>}
+                    className="flex-1"
+                    variant="bordered"
                   />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-[#70809b] pointer-events-none">
-                    ETH
-                  </span>
+
+                  <Button
+                    color="primary"
+                    variant="solid"
+                    onPress={handleContribute}
+                    isLoading={txLoading}
+                    startContent={!txLoading && <DirectSend size={16} />}
+                    className="font-bold text-xs px-6 min-w-[140px] rounded-xl h-10 shadow-sm"
+                  >
+                    {account ? "Contribute" : "Connect & Sign"}
+                  </Button>
                 </div>
 
-                <button
-                  disabled={txLoading}
-                  onClick={handleContribute}
-                  className="bg-[#38bdf8] hover:bg-[#0ea5e9] text-[#07090e] font-semibold text-xs px-5 py-2.5 rounded-md transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38bdf8]"
-                >
-                  <DirectSend size={15} />
-                  {txLoading ? "Processing..." : account ? "Contribute ETH" : "Connect & Contribute"}
-                </button>
+                {/* Quick Preset Buttons */}
+                <div className="flex items-center gap-2 text-xs text-default-500 flex-wrap">
+                  <span className="text-[11px]">Quick presets:</span>
+                  {[0.005, 0.01, 0.015, 0.03].map((amt) => (
+                    <Button
+                      key={amt}
+                      size="sm"
+                      variant="flat"
+                      onPress={() => setContributionInput(amt.toString())}
+                      className="h-7 px-2.5 text-xs font-mono rounded-lg"
+                    >
+                      {amt} ETH
+                    </Button>
+                  ))}
+                </div>
               </div>
+            ) : (
+              <div className="p-4 bg-content2 border border-divider rounded-xl text-center text-xs text-default-500 font-mono">
+                Campaign deadline has passed or funds have been withdrawn.
+              </div>
+            )}
 
-              {/* Quick Select Presets */}
-              <div className="flex items-center gap-2 text-xs text-[#70809b]">
-                <span className="text-[11px]">Quick presets:</span>
-                {[0.001, 0.002, 0.005, 0.01].map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setContributionInput(amt.toString())}
-                    className="py-1 px-2.5 bg-[#0e1626] hover:bg-[#142036] border border-[#1f2c46] hover:border-[#38bdf8]/40 rounded text-xs font-mono text-[#cbd5e1] transition-colors cursor-pointer"
+            {/* Owner Control Section */}
+            {isOwner && (
+              <>
+                <Divider className="my-2" />
+                <div className="flex items-center justify-between flex-wrap gap-3 pt-2">
+                  <div>
+                    <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Crown size={14} className="text-warning" />
+                      Owner Withdrawal Control
+                    </span>
+                    <p className="text-[11px] text-default-500 mt-0.5">
+                      Release all raised funds once the target goal is met or the deadline has expired.
+                    </p>
+                  </div>
+                  <Button
+                    color="secondary"
+                    variant="flat"
+                    onPress={handleWithdraw}
+                    isLoading={txLoading}
+                    isDisabled={txLoading || (!goalReached && isActive)}
+                    className="font-bold text-xs rounded-xl"
                   >
-                    {amt} ETH
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="p-4 bg-[#0e1626] border border-[#1b253b] rounded-md text-xs text-[#70809b] text-center font-mono">
-              Campaign ended. No new contributions accepted.
-            </div>
-          )}
+                    Withdraw Funds
+                  </Button>
+                </div>
+              </>
+            )}
 
-          {/* Owner Control Strip */}
-          {isOwner && (
-            <div className="pt-4 border-t border-[#182030] flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <span className="text-xs font-bold text-white block">Owner Withdrawal</span>
-                <p className="text-[11px] text-[#70809b]">Permitted once target is reached or duration has elapsed.</p>
-              </div>
-              <button
-                onClick={handleWithdraw}
-                disabled={txLoading || (!goalReached && isActive)}
-                className="bg-[#7c3aed] hover:bg-[#6d28d9] disabled:opacity-30 disabled:cursor-not-allowed text-white text-xs font-semibold px-4 py-2 rounded-md transition-colors cursor-pointer"
+            {/* Transaction Alert / Notification */}
+            {txStatus && (
+              <div
+                className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 mt-2 ${
+                  txType === "success"
+                    ? "bg-success-50 border-success-200 text-success-800 dark:bg-success-950/40 dark:border-success-800 dark:text-success-200"
+                    : txType === "error"
+                    ? "bg-danger-50 border-danger-200 text-danger-800 dark:bg-danger-950/40 dark:border-danger-800 dark:text-danger-200"
+                    : "bg-primary-50 border-primary-200 text-primary-800 dark:bg-primary-950/40 dark:border-primary-800 dark:text-primary-200"
+                }`}
               >
-                Withdraw Raised Funds
-              </button>
-            </div>
-          )}
+                {txType === "success" ? (
+                  <CheckCircle size={18} className="text-success shrink-0" />
+                ) : txType === "error" ? (
+                  <AlertCircle size={18} className="text-danger shrink-0" />
+                ) : (
+                  <Clock size={18} className="text-primary shrink-0" />
+                )}
+                <span className="font-mono">{txStatus}</span>
+              </div>
+            )}
+          </CardBody>
 
-          {/* Transaction Status Box */}
-          {txStatus && (
-            <div 
-              role="status"
-              className={`p-3 rounded-md border text-xs flex items-center gap-2.5 ${
-                txType === "success"
-                  ? "bg-emerald-950/40 border-emerald-800 text-emerald-200"
-                  : txType === "error"
-                  ? "bg-red-950/40 border-red-800 text-red-200"
-                  : "bg-[#0e1626] border-[#22304d] text-[#cbd5e1]"
-              }`}
-            >
-              {txType === "success" ? (
-                <CheckCircle size={16} className="text-emerald-400 shrink-0" />
-              ) : txType === "error" ? (
-                <AlertCircle size={16} className="text-red-400 shrink-0" />
-              ) : (
-                <Clock size={16} className="text-[#38bdf8] shrink-0" />
+          <CardFooter className="px-6 py-4 bg-content2/40 border-t border-divider flex items-center justify-between flex-wrap gap-2 text-xs text-default-500">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span>Contract:</span>
+              <Snippet
+                size="sm"
+                variant="flat"
+                color="default"
+                symbol=""
+                className="font-mono text-xs py-1"
+              >
+                {CONTRACT_ADDRESS || "0x..."}
+              </Snippet>
+              {campaignOwner && (
+                <span className="text-[11px] text-default-400 font-mono ml-2">
+                  Creator: {campaignOwner.slice(0, 6)}…{campaignOwner.slice(-4)}
+                </span>
               )}
-              <span className="font-mono">{txStatus}</span>
             </div>
-          )}
-        </section>
+            <Tooltip content="Open contract on Sepolia Etherscan">
+              <a
+                href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline font-medium"
+              >
+                <span>View on Explorer</span>
+                <Link2 size={13} />
+              </a>
+            </Tooltip>
+          </CardFooter>
+        </Card>
 
-        {/* Footer Technical Metadata */}
-        <footer className="border-t border-[#182030] pt-6 text-xs text-[#70809b] space-y-2">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <span>Contract Address:</span>
+        {/* Footer Meta */}
+        <footer className="pt-2 text-center text-xs text-default-400 space-y-1">
+          <p>Built with Solidity • Hardhat • ethers.js • Next.js • HeroUI</p>
+          <p className="text-[11px] text-default-400">
+            Need Sepolia ETH? Request tokens from{" "}
             <a
-              href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
+              href="https://www.alchemy.com/faucets/ethereum-sepolia"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 font-mono text-[#cbd5e1] hover:text-[#38bdf8] transition-colors"
+              className="text-primary hover:underline"
             >
-              <span>{CONTRACT_ADDRESS || "0x..."}</span>
-              <Link2 size={12} />
-            </a>
-          </div>
-
-          {campaignOwner && (
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <span>Creator / Owner:</span>
-              <span className="font-mono text-[#cbd5e1]">{campaignOwner}</span>
-            </div>
-          )}
+              Alchemy Faucet
+            </a>.
+          </p>
         </footer>
 
       </div>
