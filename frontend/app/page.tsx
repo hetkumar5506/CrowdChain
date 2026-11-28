@@ -7,6 +7,9 @@ import { Accordion } from "@/components/Accordion";
 import { Header } from "@/components/Header";
 import { VaultCard } from "@/components/VaultCard";
 import { OwnerPanel } from "@/components/OwnerPanel";
+import { CampaignSelector } from "@/components/CampaignSelector";
+import { CreateCampaignModal } from "@/components/CreateCampaignModal";
+import { ActivityFeed } from "@/components/ActivityFeed";
 
 const PROTOCOL_MECHANICS = [
   {
@@ -43,6 +46,10 @@ export default function Home() {
   const {
     account,
     isWrongNetwork,
+    activeContractAddress,
+    campaignTitle,
+    campaignDescription,
+    allCampaigns,
     contractRaised,
     contractGoal,
     contractPercentage,
@@ -54,6 +61,8 @@ export default function Home() {
     isOwner,
     myContribution,
     isRefundAvailable,
+    activityEvents,
+    activityLoading,
     dataLoading,
     txLoading,
     txStatus,
@@ -62,6 +71,8 @@ export default function Home() {
     connectWallet,
     disconnectWallet,
     switchNetwork,
+    selectCampaign,
+    handleCreateCampaign,
     handleContribute,
     handleWithdraw,
     handleRefund,
@@ -70,6 +81,7 @@ export default function Home() {
   const [inputAmount, setInputAmount] = useState("0.01");
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const goalNum = parseFloat(contractGoal) || 0.05;
   const raisedNum = parseFloat(contractRaised) || 0;
@@ -140,8 +152,20 @@ export default function Home() {
           </div>
         )}
 
+        {/* Campaign Factory Switcher */}
+        {allCampaigns.length > 0 && (
+          <CampaignSelector
+            campaigns={allCampaigns}
+            activeAddress={activeContractAddress}
+            onSelect={selectCampaign}
+            onOpenCreateModal={() => setIsCreateModalOpen(true)}
+          />
+        )}
+
         {/* 2. CROWDFUNDING VAULT CARD */}
         <VaultCard
+          title={campaignTitle}
+          description={campaignDescription}
           dataLoading={dataLoading}
           contractRaised={contractRaised}
           contractGoal={contractGoal}
@@ -173,13 +197,20 @@ export default function Home() {
           handleWithdraw={handleWithdraw}
         />
 
-        {/* 4. PROTOCOL MECHANICS ACCORDION */}
+        {/* 4. ACTIVITY FEED */}
+        <ActivityFeed
+          events={activityEvents}
+          loading={activityLoading}
+          campaignAddress={activeContractAddress}
+        />
+
+        {/* 5. PROTOCOL MECHANICS ACCORDION */}
         <section className="how">
           <h3 className="how-title">Protocol Mechanics</h3>
           <Accordion items={PROTOCOL_MECHANICS} defaultOpenId="01" />
         </section>
 
-        {/* 5. FOOTER */}
+        {/* 6. FOOTER */}
         <footer className="foot">
           <span>Solidity • Hardhat • Ethers.js • Next.js</span>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -194,6 +225,14 @@ export default function Home() {
           </div>
         </footer>
       </main>
+
+      {/* Create Campaign Modal */}
+      <CreateCampaignModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreate={handleCreateCampaign}
+        txLoading={txLoading}
+      />
     </div>
   );
 }

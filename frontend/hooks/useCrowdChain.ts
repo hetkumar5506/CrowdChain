@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { ethers } from "ethers";
-import { CONTRACT_ADDRESS, CONTRACT_ABI } from "@/lib/contract";
+import { CONTRACT_ADDRESS as DEFAULT_CONTRACT_ADDRESS, CONTRACT_ABI, FACTORY_ADDRESS, FACTORY_ABI } from "@/lib/contract";
 import { useToast } from "@/components/Toast";
 import { parseContractError } from "@/lib/errorParser";
 
@@ -15,6 +15,26 @@ export const RPC_ENDPOINTS = [
   "https://sepolia.gateway.tenderly.co",
   "https://1rpc.io/sepolia",
 ].filter(Boolean) as string[];
+
+export interface CampaignSummary {
+  campaignAddress: string;
+  creator: string;
+  title: string;
+  description: string;
+  goal: string;
+  durationDays: number;
+  createdAt: number;
+}
+
+export interface ActivityEvent {
+  id: string;
+  type: "contribution" | "withdrawal" | "refund";
+  address: string;
+  amount: string;
+  totalRaised?: string;
+  txHash: string;
+  blockNumber: number;
+}
 
 export function formatEth(value: string | number, maxDecimals = 4): string {
   const num = typeof value === "string" ? parseFloat(value) : value;
@@ -44,9 +64,18 @@ export function useCrowdChain() {
   const [account, setAccount] = useState<string>("");
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
 
+  // Active Selected Campaign
+  const [activeContractAddress, setActiveContractAddress] = useState<string>(DEFAULT_CONTRACT_ADDRESS || "");
+  const [campaignTitle, setCampaignTitle] = useState<string>("CrowdChain Protocol Vault");
+  const [campaignDescription, setCampaignDescription] = useState<string>("");
+
+  // Factory State
+  const [allCampaigns, setAllCampaigns] = useState<CampaignSummary[]>([]);
+  const [factoryLoading, setFactoryLoading] = useState(false);
+
   // Contract On-Chain State
   const [contractRaised, setContractRaised] = useState("0");
-  const [contractGoal, setContractGoal] = useState("0.03");
+  const [contractGoal, setContractGoal] = useState("0.05");
   const [contractPercentage, setContractPercentage] = useState(0);
   const [contractIsActive, setContractIsActive] = useState(true);
   const [contractGoalReached, setContractGoalReached] = useState(false);
@@ -57,6 +86,10 @@ export function useCrowdChain() {
   const [myContribution, setMyContribution] = useState("0");
   const [isRefundAvailable, setIsRefundAvailable] = useState(false);
 
+  // Activity Feed
+  const [activityEvents, setActivityEvents] = useState<ActivityEvent[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+
   // Status, Loading & Transaction Feedback
   const [dataLoading, setDataLoading] = useState(true);
   const [txLoading, setTxLoading] = useState(false);
@@ -65,7 +98,7 @@ export function useCrowdChain() {
   const [txHash, setTxHash] = useState<string | null>(null);
 
   const isConfigured = Boolean(
-    CONTRACT_ADDRESS && CONTRACT_ADDRESS.startsWith("0x") && CONTRACT_ADDRESS.length === 42
+    activeContractAddress && activeContractAddress.startsWith("0x") && activeContractAddress.length === 42
   );
 
   const getProvider = useCallback((): ethers.Provider => {
@@ -79,8 +112,42 @@ export function useCrowdChain() {
     return new ethers.JsonRpcProvider(RPC_ENDPOINTS[0]);
   }, []);
 
-  const loadPublicCampaignData = useCallback(async () => {
-    if (!isConfigured) {
+  // 1. Load Campaign Registry from Factory
+  const loadFactoryCampaigns = useCallback(async () => {
+    if (!FACTORY_ADDRESS || !FACTORY_ADDRESS.startsWith("0x")) return;
+    setFactoryLoading(true);
+    try {
+      const provider = getProvider();
+      const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, provider);
+      const list = await factory.getAllCampaigns();
+
+      const formatted: CampaignSummary[] = list.map((item: any) => ({
+        campaignAddress: item.campaignAddress,
+        creator: item.creator,
+        title: item.title,
+        description: item.description,
+        goal: ethers.formatEther(item.goal),
+        durationDays: Number(item.durationDays),
+        createdAt: Number(item.createdAt),
+      }));
+
+      setAllCampaigns(formatted);
+
+      // If active address isn't set yet, default to first factory campaign
+      if (!activeContractAddress && formatted.length > 0) {
+        setActiveContractAddress(formatted[0].campaignAddress);
+      }
+    } catch (e) {
+      console.warn("Factory fetch error:", e);
+    } finally {
+      setFactoryLoading(false);
+    }
+  }, [getProvider, activeContractAddress]);
+
+  // 2. Load Selected Campaign Data
+  const loadPublicCampaignData = useCallback(async (targetAddress?: string) => {
+    const addr = targetAddress || activeContractAddress;
+    if (!addr || !addr.startsWith("0x")) {
       setDataLoading(false);
       return;
     }
@@ -90,7 +157,7 @@ export function useCrowdChain() {
     for (const rpc of RPC_ENDPOINTS) {
       try {
         const provider = new ethers.JsonRpcProvider(rpc);
-        const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+        const contract = new ethers.Contract(addr, CONTRACT_ABI, provider);
 
         const [progress, timeLeftBn, ownerAddr, isWithdrawn] = await Promise.all([
           contract.getProgress(),
@@ -99,11 +166,20 @@ export function useCrowdChain() {
           contract.withdrawn(),
         ]);
 
+        let titleStr = "CrowdChain Vault";
+        let descStr = "";
+        try {
+          titleStr = await contract.title();
+          descStr = await contract.description();
+        } catch {}
+
         const raisedEther = ethers.formatEther(progress.raised);
         const goalEther = ethers.formatEther(progress.goal_);
         const pct = Number(progress.percentage);
         const timeLeftSec = Number(timeLeftBn);
 
+        setCampaignTitle(titleStr);
+        setCampaignDescription(descStr);
         setContractRaised(raisedEther);
         setContractGoal(goalEther);
         setContractPercentage(pct);
@@ -113,7 +189,6 @@ export function useCrowdChain() {
         setContractTimeLeft(timeLeftSec);
         setContractOwner(ownerAddr);
 
-        // Check if refund condition is met
         const refundOpen = timeLeftSec === 0 && !progress.goalReached;
         setIsRefundAvailable(refundOpen);
 
@@ -124,42 +199,84 @@ export function useCrowdChain() {
       }
     }
 
-    // Fallback to browser provider
-    if (typeof window !== "undefined" && window.ethereum) {
-      try {
-        const browserProvider = new ethers.BrowserProvider(window.ethereum);
-        const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, browserProvider);
-
-        const [progress, timeLeftBn, ownerAddr, isWithdrawn] = await Promise.all([
-          contract.getProgress(),
-          contract.getTimeLeft(),
-          contract.owner(),
-          contract.withdrawn(),
-        ]);
-
-        const timeLeftSec = Number(timeLeftBn);
-        setContractRaised(ethers.formatEther(progress.raised));
-        setContractGoal(ethers.formatEther(progress.goal_));
-        setContractPercentage(Number(progress.percentage));
-        setContractIsActive(progress.isActive);
-        setContractGoalReached(progress.goalReached);
-        setContractWithdrawn(Boolean(isWithdrawn));
-        setContractTimeLeft(timeLeftSec);
-        setContractOwner(ownerAddr);
-        setIsRefundAvailable(timeLeftSec === 0 && !progress.goalReached);
-      } catch (e) {
-        console.error("Browser fallback error:", e);
-      }
-    }
-
     setDataLoading(false);
-  }, [isConfigured]);
+  }, [activeContractAddress]);
+
+  // 3. Load On-Chain Activity Feed (ContributionReceived, FundsWithdrawn, RefundClaimed)
+  const loadActivityFeed = useCallback(async (targetAddress?: string) => {
+    const addr = targetAddress || activeContractAddress;
+    if (!addr || !addr.startsWith("0x")) return;
+
+    setActivityLoading(true);
+    try {
+      const provider = getProvider();
+      const contract = new ethers.Contract(addr, CONTRACT_ABI, provider);
+
+      // Query latest events (up to 5000 blocks to prevent RPC limit)
+      const currentBlock = await provider.getBlockNumber();
+      const fromBlock = Math.max(0, currentBlock - 5000);
+
+      const [contribEvents, withdrawEvents, refundEvents] = await Promise.all([
+        contract.queryFilter(contract.filters.ContributionReceived(), fromBlock).catch(() => []),
+        contract.queryFilter(contract.filters.FundsWithdrawn(), fromBlock).catch(() => []),
+        contract.queryFilter(contract.filters.RefundClaimed(), fromBlock).catch(() => []),
+      ]);
+
+      const events: ActivityEvent[] = [];
+
+      for (const ev of contribEvents as any[]) {
+        if (!ev.args) continue;
+        events.push({
+          id: `${ev.transactionHash}-${ev.index}`,
+          type: "contribution",
+          address: ev.args[0],
+          amount: ethers.formatEther(ev.args[1]),
+          totalRaised: ethers.formatEther(ev.args[2]),
+          txHash: ev.transactionHash,
+          blockNumber: ev.blockNumber,
+        });
+      }
+
+      for (const ev of withdrawEvents as any[]) {
+        if (!ev.args) continue;
+        events.push({
+          id: `${ev.transactionHash}-${ev.index}`,
+          type: "withdrawal",
+          address: ev.args[0],
+          amount: ethers.formatEther(ev.args[1]),
+          txHash: ev.transactionHash,
+          blockNumber: ev.blockNumber,
+        });
+      }
+
+      for (const ev of refundEvents as any[]) {
+        if (!ev.args) continue;
+        events.push({
+          id: `${ev.transactionHash}-${ev.index}`,
+          type: "refund",
+          address: ev.args[0],
+          amount: ethers.formatEther(ev.args[1]),
+          txHash: ev.transactionHash,
+          blockNumber: ev.blockNumber,
+        });
+      }
+
+      // Sort newest first
+      events.sort((a, b) => b.blockNumber - a.blockNumber);
+      setActivityEvents(events.slice(0, 10)); // Top 10 recent
+    } catch (err) {
+      console.warn("Activity feed query error:", err);
+    } finally {
+      setActivityLoading(false);
+    }
+  }, [activeContractAddress, getProvider]);
 
   const loadUserData = useCallback(
-    async (userAddress: string) => {
-      if (!isConfigured) return;
+    async (userAddress: string, targetAddress?: string) => {
+      const addr = targetAddress || activeContractAddress;
+      if (!addr) return;
       const provider = getProvider();
-      const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+      const contract = new ethers.Contract(addr, CONTRACT_ABI, provider);
 
       try {
         const [contrib, ownerAddr] = await Promise.all([
@@ -172,7 +289,7 @@ export function useCrowdChain() {
         console.error("User query error:", err);
       }
     },
-    [getProvider, isConfigured]
+    [activeContractAddress, getProvider]
   );
 
   const checkNetwork = async (browserProvider: ethers.BrowserProvider) => {
@@ -187,15 +304,33 @@ export function useCrowdChain() {
   };
 
   const switchNetwork = async () => {
-    if (!window.ethereum) return;
+    if (typeof window === "undefined" || !window.ethereum) return;
     try {
       await window.ethereum.request({
         method: "wallet_switchEthereumChain",
         params: [{ chainId: SEPOLIA_CHAIN_ID }],
       });
       setIsWrongNetwork(false);
-    } catch (err: unknown) {
-      console.error("Failed to switch network:", err);
+    } catch (switchError: any) {
+      if (switchError.code === 4902) {
+        try {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [
+              {
+                chainId: SEPOLIA_CHAIN_ID,
+                chainName: "Sepolia Test Network",
+                nativeCurrency: { name: "SepoliaETH", symbol: "ETH", decimals: 18 },
+                rpcUrls: [RPC_ENDPOINTS[0]],
+                blockExplorerUrls: ["https://sepolia.etherscan.io"],
+              },
+            ],
+          });
+          setIsWrongNetwork(false);
+        } catch (addError) {
+          console.error("Failed to add Sepolia network:", addError);
+        }
+      }
     }
   };
 
@@ -226,7 +361,11 @@ export function useCrowdChain() {
         title: "Wallet Connected",
       });
 
-      await Promise.all([loadPublicCampaignData(), loadUserData(address)]);
+      await Promise.all([
+        loadPublicCampaignData(),
+        loadUserData(address),
+        loadActivityFeed(),
+      ]);
     } catch (err: unknown) {
       console.error("Connection failed:", err);
       const message = err instanceof Error ? err.message : "MetaMask connection failed";
@@ -244,13 +383,87 @@ export function useCrowdChain() {
     toast.info("Wallet session disconnected.", { title: "Disconnected" });
   };
 
-  const handleContribute = async (amount: string) => {
+  // Switch between campaigns
+  const selectCampaign = (campaignAddress: string) => {
+    setActiveContractAddress(campaignAddress);
+    loadPublicCampaignData(campaignAddress);
+    loadActivityFeed(campaignAddress);
+    if (account) {
+      loadUserData(account, campaignAddress);
+    }
+  };
+
+  // Create Campaign via Factory
+  const handleCreateCampaign = async (
+    title: string,
+    description: string,
+    goalEth: string,
+    durationDays: number
+  ) => {
     if (!signer || !account) {
       await connectWallet();
       return;
     }
-    if (!isConfigured) {
-      toast.error("Contract address is not configured in environment.", { title: "Configuration Error" });
+    if (!FACTORY_ADDRESS) {
+      toast.error("Factory contract address not configured.", { title: "Error" });
+      return;
+    }
+
+    const parsedGoal = parseFloat(goalEth);
+    if (isNaN(parsedGoal) || parsedGoal <= 0) {
+      toast.error("Funding goal must be greater than 0 ETH.", { title: "Invalid Goal" });
+      return;
+    }
+
+    setTxLoading(true);
+    const loadingId = toast.loading("Deploying new campaign instance via factory...", {
+      title: "Creating Campaign",
+    });
+
+    try {
+      const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, signer);
+      const tx = await factory.createCampaign(
+        title,
+        description,
+        ethers.parseEther(goalEth),
+        durationDays
+      );
+
+      toast.dismiss(loadingId);
+      const confirmId = toast.loading("Mining campaign deployment transaction...", {
+        title: "Deploying Campaign",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
+
+      const receipt = await tx.wait();
+      toast.dismiss(confirmId);
+
+      toast.success("New crowdfunding campaign successfully deployed!", {
+        title: "Campaign Launched",
+        action: {
+          label: "View on Etherscan",
+          url: `https://sepolia.etherscan.io/tx/${tx.hash}`,
+        },
+      });
+
+      // Reload campaigns and switch to new one
+      await loadFactoryCampaigns();
+    } catch (err: unknown) {
+      console.error(err);
+      toast.dismiss(loadingId);
+      const parsed = parseContractError(err);
+      toast.error(parsed.message, { title: parsed.title });
+    } finally {
+      setTxLoading(false);
+    }
+  };
+
+  const handleContribute = async (amount: string) => {
+    if (!signer || !account) {
+      await connectWallet();
       return;
     }
     const parsedAmount = parseFloat(amount);
@@ -269,7 +482,7 @@ export function useCrowdChain() {
     });
 
     try {
-      const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      const writableContract = new ethers.Contract(activeContractAddress, CONTRACT_ABI, signer);
 
       const tx = await writableContract.contribute({
         value: ethers.parseEther(amount),
@@ -278,7 +491,7 @@ export function useCrowdChain() {
       setTxHash(tx.hash);
       setTxStatus("Transaction submitted to Sepolia mempool! Awaiting block confirmation...");
       toast.dismiss(loadingId);
-      
+
       const confirmId = toast.loading(`Transaction ${tx.hash.slice(0, 8)}... broadcasted. Awaiting confirmation...`, {
         title: "Mining Transaction",
         action: {
@@ -300,7 +513,11 @@ export function useCrowdChain() {
         },
       });
 
-      await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
+      await Promise.all([
+        loadPublicCampaignData(),
+        loadUserData(account),
+        loadActivityFeed(),
+      ]);
     } catch (err: unknown) {
       console.error(err);
       toast.dismiss(loadingId);
@@ -326,7 +543,7 @@ export function useCrowdChain() {
     });
 
     try {
-      const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      const writableContract = new ethers.Contract(activeContractAddress, CONTRACT_ABI, signer);
       const tx = await writableContract.withdraw();
       setTxHash(tx.hash);
       setTxStatus("Withdrawal submitted... awaiting confirmation.");
@@ -353,7 +570,11 @@ export function useCrowdChain() {
         },
       });
 
-      await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
+      await Promise.all([
+        loadPublicCampaignData(),
+        loadUserData(account),
+        loadActivityFeed(),
+      ]);
     } catch (err: unknown) {
       console.error(err);
       toast.dismiss(loadingId);
@@ -382,7 +603,7 @@ export function useCrowdChain() {
     });
 
     try {
-      const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      const writableContract = new ethers.Contract(activeContractAddress, CONTRACT_ABI, signer);
       const tx = await writableContract.refund();
       setTxHash(tx.hash);
       setTxStatus("Refund transaction submitted... awaiting confirmation.");
@@ -409,7 +630,11 @@ export function useCrowdChain() {
         },
       });
 
-      await Promise.all([loadPublicCampaignData(), loadUserData(account)]);
+      await Promise.all([
+        loadPublicCampaignData(),
+        loadUserData(account),
+        loadActivityFeed(),
+      ]);
     } catch (err: unknown) {
       console.error(err);
       toast.dismiss(loadingId);
@@ -423,8 +648,10 @@ export function useCrowdChain() {
   };
 
   useEffect(() => {
+    loadFactoryCampaigns();
     loadPublicCampaignData();
-  }, [loadPublicCampaignData]);
+    loadActivityFeed();
+  }, [loadFactoryCampaigns, loadPublicCampaignData, loadActivityFeed]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.ethereum) return;
@@ -453,30 +680,28 @@ export function useCrowdChain() {
     };
   }, [loadUserData]);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      loadPublicCampaignData();
-      if (account) loadUserData(account);
-    }, 20000);
-    return () => clearInterval(timer);
-  }, [loadPublicCampaignData, loadUserData, account]);
-
   return {
     account,
     signer,
-    isConfigured,
     isWrongNetwork,
+    activeContractAddress,
+    campaignTitle,
+    campaignDescription,
+    allCampaigns,
+    factoryLoading,
     contractRaised,
     contractGoal,
     contractPercentage,
-    contractIsActive,
     contractGoalReached,
+    contractIsActive,
+    contractWithdrawn,
     contractTimeLeft,
     contractOwner,
-    contractWithdrawn,
     isOwner,
     myContribution,
     isRefundAvailable,
+    activityEvents,
+    activityLoading,
     dataLoading,
     txLoading,
     txStatus,
@@ -485,8 +710,15 @@ export function useCrowdChain() {
     connectWallet,
     disconnectWallet,
     switchNetwork,
+    selectCampaign,
+    handleCreateCampaign,
     handleContribute,
     handleWithdraw,
     handleRefund,
+    refreshData: () => {
+      loadPublicCampaignData();
+      loadActivityFeed();
+      if (account) loadUserData(account);
+    },
   };
 }

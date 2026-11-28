@@ -16,6 +16,8 @@ import {
 import { formatEth, formatCountdown } from "@/hooks/useCrowdChain";
 
 interface VaultCardProps {
+  title?: string;
+  description?: string;
   dataLoading: boolean;
   contractRaised: string;
   contractGoal: string;
@@ -39,6 +41,8 @@ interface VaultCardProps {
 }
 
 export function VaultCard({
+  title,
+  description,
   dataLoading,
   contractRaised,
   contractGoal,
@@ -87,9 +91,9 @@ export function VaultCard({
     <section className="card">
       <div className="card-top">
         <div>
-          <h2 className="card-title">Crowdfunding Vault</h2>
+          <h2 className="card-title">{title || "Crowdfunding Vault"}</h2>
           <span className="card-sub">
-            Verified Ethereum Sepolia Escrow &bull; Smart Contract Escrow
+            {description ? description : "Verified Ethereum Sepolia Escrow • Smart Contract Vault"}
           </span>
         </div>
 
