@@ -75,6 +75,10 @@ export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const goalNum = parseFloat(contractGoal) || 0.03;
+  const raisedNum = parseFloat(contractRaised) || 0;
+  const remainingToGoal = Math.max(0, goalNum - raisedNum);
+
   useEffect(() => {
     setMounted(true);
     const hasDark = document.documentElement.classList.contains("dark");
@@ -429,26 +433,64 @@ export default function Home() {
               </motion.button>
             </div>
           ) : (
-            <form onSubmit={onContributeSubmit} className="form-row">
-              <input
-                type="number"
-                step="0.005"
-                min="0.001"
-                placeholder="0.01"
-                value={inputAmount}
-                onChange={(e) => setInputAmount(e.target.value)}
-                className="text-input"
-              />
-              <motion.button
-                type="submit"
-                whileTap={{ scale: 0.98 }}
-                disabled={txLoading}
-                className="primary-btn"
-              >
-                <Wallet size={15} />
-                <span>{txLoading ? "Processing..." : "Contribute"}</span>
-              </motion.button>
-            </form>
+            <div>
+              <form onSubmit={onContributeSubmit} className="form-row">
+                <div className="input-container">
+                  <input
+                    type="number"
+                    step="0.001"
+                    min="0.001"
+                    placeholder="0.01"
+                    value={inputAmount}
+                    onChange={(e) => setInputAmount(e.target.value)}
+                    className="text-input"
+                  />
+                  <span className="input-badge">ETH</span>
+                </div>
+                <motion.button
+                  type="submit"
+                  whileTap={{ scale: 0.98 }}
+                  disabled={txLoading}
+                  className="primary-btn"
+                >
+                  <Wallet size={15} />
+                  <span>{txLoading ? "Processing..." : "Contribute"}</span>
+                </motion.button>
+              </form>
+
+              {/* Quick Preset Selector & Remaining Goal Target */}
+              <div className="preset-chips-row">
+                <div className="preset-chips-group">
+                  {["0.005", "0.01", "0.02"].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setInputAmount(preset)}
+                      className={`preset-chip ${inputAmount === preset ? "active" : ""}`}
+                    >
+                      +{preset}
+                    </button>
+                  ))}
+                  {remainingToGoal > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setInputAmount(remainingToGoal.toFixed(4).replace(/\.?0+$/, ""))}
+                      className={`preset-chip ${inputAmount === remainingToGoal.toFixed(4).replace(/\.?0+$/, "") ? "active" : ""}`}
+                    >
+                      Fill Goal ({remainingToGoal.toFixed(3)} ETH)
+                    </button>
+                  )}
+                </div>
+
+                <span className="preset-needed-text">
+                  {remainingToGoal > 0 ? (
+                    <>Goal diff: <strong>{remainingToGoal.toFixed(3)} ETH</strong></>
+                  ) : (
+                    <>Goal reached</>
+                  )}
+                </span>
+              </div>
+            </div>
           )}
 
           {/* Inline Transaction Feedback & Etherscan Link */}
