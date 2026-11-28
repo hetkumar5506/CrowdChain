@@ -1,7 +1,7 @@
 import { ethers } from "hardhat";
 
 async function main() {
-  const GOAL = ethers.parseEther("0.03"); // 0.03 ETH goal for fresh testing
+  const GOAL = ethers.parseEther("0.05"); // 0.05 ETH goal for new campaign
   const DURATION_DAYS = 30;
 
   const Crowdfunding = await ethers.getContractFactory("Crowdfunding");
