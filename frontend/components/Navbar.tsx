@@ -6,7 +6,6 @@ import {
   Navbar,
   NavbarBrand,
   NavbarContent,
-  NavbarItem,
   Button,
   Chip,
   Dropdown,
@@ -18,16 +17,12 @@ import {
   Tooltip,
 } from "@heroui/react";
 import {
-  RocketLaunch,
-  Coins,
   Sun,
   Moon,
   Wallet,
   SignOut,
   Crown,
   ArrowSquareOut,
-  Compass,
-  Plus,
 } from "@phosphor-icons/react";
 import { formatEth } from "@/hooks/useCrowdChain";
 
@@ -36,9 +31,6 @@ interface AppNavbarProps {
   isWrongNetwork: boolean;
   myContribution: string;
   isOwner: boolean;
-  selectedTab: string;
-  onSelectTab: (tab: string) => void;
-  onOpenCreate: () => void;
   connectWallet: () => void;
   disconnectWallet: () => void;
   switchNetwork: () => void;
@@ -49,9 +41,6 @@ export function AppNavbar({
   isWrongNetwork,
   myContribution,
   isOwner,
-  selectedTab,
-  onSelectTab,
-  onOpenCreate,
   connectWallet,
   disconnectWallet,
   switchNetwork,
@@ -66,176 +55,108 @@ export function AppNavbar({
   return (
     <Navbar
       isBordered
-      maxWidth="xl"
-      className="bg-background/80 backdrop-blur-xl sticky top-0 border-b border-divider z-40 transition-colors"
+      maxWidth="lg"
+      className="bg-background/80 backdrop-blur-md sticky top-0 border-b border-default-200/50 dark:border-default-100/30 z-40"
     >
-      {/* Brand */}
-      <NavbarBrand className="gap-3 cursor-pointer">
-        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-cyan-500 flex items-center justify-center text-white shadow-md shadow-primary/25 ring-1 ring-white/20">
-          <RocketLaunch size={22} weight="duotone" />
-        </div>
-        <div className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className="font-extrabold tracking-tight text-lg leading-tight bg-gradient-to-r from-primary via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-              CrowdChain
-            </span>
-            <Chip size="sm" variant="flat" color="primary" className="h-4 text-[9px] font-mono px-1">
-              v1.0
-            </Chip>
-          </div>
-          <span className="text-[10px] text-default-400 font-mono tracking-wider">
-            DECENTRALIZED VAULT
-          </span>
-        </div>
+      {/* Brand & Network */}
+      <NavbarBrand className="gap-2.5">
+        <span className="font-semibold tracking-tight text-base text-foreground">
+          CrowdChain
+        </span>
+        <Chip
+          size="sm"
+          variant="flat"
+          color={isWrongNetwork ? "danger" : "default"}
+          onClick={isWrongNetwork ? switchNetwork : undefined}
+          className={`h-5 text-xs font-sans px-1.5 ${
+            isWrongNetwork ? "cursor-pointer" : "text-default-500"
+          }`}
+        >
+          {isWrongNetwork ? "Switch to Sepolia" : "Sepolia"}
+        </Chip>
       </NavbarBrand>
 
-      {/* Center Nav Links */}
-      <NavbarContent className="hidden md:flex gap-1" justify="center">
-        <NavbarItem>
-          <Button
-            size="sm"
-            variant={selectedTab === "explore" ? "flat" : "light"}
-            color={selectedTab === "explore" ? "primary" : "default"}
-            onPress={() => onSelectTab("explore")}
-            startContent={<Compass size={16} weight="duotone" />}
-            className="font-medium text-xs rounded-xl"
-          >
-            Explore Projects
-          </Button>
-        </NavbarItem>
-        <NavbarItem>
-          <Button
-            size="sm"
-            variant="light"
-            onPress={onOpenCreate}
-            startContent={<Plus size={16} weight="bold" className="text-primary" />}
-            className="font-medium text-xs rounded-xl"
-          >
-            Create Campaign
-          </Button>
-        </NavbarItem>
-        <NavbarItem>
-          <Button
-            size="sm"
-            variant={selectedTab === "my-contributions" ? "flat" : "light"}
-            color={selectedTab === "my-contributions" ? "primary" : "default"}
-            onPress={() => onSelectTab("my-contributions")}
-            startContent={<Coins size={16} weight="duotone" />}
-            className="font-medium text-xs rounded-xl"
-          >
-            My Contributions
-            {parseFloat(myContribution) > 0 && (
-              <Chip size="sm" color="primary" variant="flat" className="h-4 text-[9px] ml-1 px-1">
-                {formatEth(myContribution)} ETH
-              </Chip>
-            )}
-          </Button>
-        </NavbarItem>
-      </NavbarContent>
-
       {/* Right Controls */}
-      <NavbarContent justify="end" className="gap-2.5">
-        {/* Theme Switcher Button with Phosphor Icons */}
+      <NavbarContent justify="end" className="gap-2">
+        {/* Theme Toggle */}
         {mounted && (
           <Tooltip content={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}>
             <Button
               isIconOnly
-              variant="flat"
+              variant="light"
               size="sm"
               aria-label="Toggle Theme"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="rounded-xl text-default-600 bg-content2/80 hover:bg-content2 border border-divider shadow-xs transition-transform active:scale-95"
+              className="text-default-500 hover:text-foreground rounded-lg h-8 w-8 min-w-8"
             >
               {theme === "dark" ? (
-                <Sun size={18} weight="duotone" className="text-warning" />
+                <Sun size={17} weight="regular" />
               ) : (
-                <Moon size={18} weight="duotone" className="text-primary" />
+                <Moon size={17} weight="regular" />
               )}
             </Button>
           </Tooltip>
         )}
 
-        {/* Network Badge */}
-        <Chip
-          size="sm"
-          variant="flat"
-          color={isWrongNetwork ? "danger" : "success"}
-          onClick={isWrongNetwork ? switchNetwork : undefined}
-          startContent={
-            <span
-              className={`w-2 h-2 rounded-full ml-1.5 ${
-                isWrongNetwork ? "bg-danger animate-ping" : "bg-success"
-              }`}
-            />
-          }
-          className={`hidden sm:inline-flex text-[11px] font-mono border border-divider h-8 px-2 ${
-            isWrongNetwork ? "cursor-pointer hover:opacity-80" : ""
-          }`}
-        >
-          {isWrongNetwork ? "Switch to Sepolia" : "Sepolia"}
-        </Chip>
-
-        {/* Wallet Dropdown / Connect */}
+        {/* Wallet Dropdown or Connect */}
         {account ? (
           <Dropdown placement="bottom-end">
             <DropdownTrigger>
               <Button
                 size="sm"
                 variant="flat"
-                className="bg-content2/90 border border-divider px-3 h-8 text-xs font-mono font-medium rounded-xl gap-2 hover:border-primary/40 transition-colors shadow-xs"
+                className="bg-default-100/70 border border-default-200/50 dark:border-default-100/30 px-2.5 h-8 text-xs font-mono font-medium rounded-lg gap-2"
               >
                 <Avatar
                   name={account.slice(2, 4)}
                   size="sm"
-                  className="w-5 h-5 text-[9px] bg-primary text-white ring-1 ring-primary/40"
+                  className="w-4 h-4 text-[9px] bg-primary/20 text-primary font-sans"
                 />
-                <span className="font-semibold">{account.slice(0, 6)}…{account.slice(-4)}</span>
+                <span>{account.slice(0, 6)}…{account.slice(-4)}</span>
               </Button>
             </DropdownTrigger>
             <DropdownMenu aria-label="Wallet Menu" variant="faded">
-              <DropdownItem key="profile" textValue="Wallet Profile" className="h-16 gap-2">
-                <p className="font-semibold text-xs text-default-500">Connected Wallet</p>
+              <DropdownItem key="profile" textValue="Wallet Profile" className="h-14 gap-1">
+                <p className="text-xs text-default-400 font-sans">Connected Wallet</p>
                 <Snippet
                   size="sm"
                   symbol=""
                   variant="flat"
-                  className="text-[11px] font-mono py-0.5 px-1 bg-transparent"
+                  className="text-xs font-mono py-0 px-0 bg-transparent text-foreground"
                 >
                   {account}
                 </Snippet>
               </DropdownItem>
-              <DropdownItem
-                key="contrib"
-                startContent={<Coins size={16} weight="duotone" className="text-primary" />}
-                textValue="Contributions"
-              >
-                Contributed: <span className="font-mono font-bold">{formatEth(myContribution)} ETH</span>
+              <DropdownItem key="contrib" textValue="Contributions">
+                <div className="flex justify-between items-center text-xs font-sans">
+                  <span className="text-default-500">Contributed:</span>
+                  <span className="font-semibold tabular-nums">{formatEth(myContribution)} ETH</span>
+                </div>
               </DropdownItem>
               <DropdownItem
                 key="owner"
-                startContent={<Crown size={16} weight="duotone" className="text-warning" />}
+                startContent={<Crown size={15} weight="regular" className="text-warning" />}
                 textValue="Owner"
-                color="warning"
                 className={isOwner ? "" : "hidden"}
               >
-                Vault Owner Status
+                <span className="text-xs font-sans">Contract Owner</span>
               </DropdownItem>
               <DropdownItem
                 key="explorer"
-                startContent={<ArrowSquareOut size={16} weight="duotone" className="text-default-500" />}
+                startContent={<ArrowSquareOut size={15} weight="regular" className="text-default-400" />}
                 textValue="Etherscan"
                 onPress={() => window.open(`https://sepolia.etherscan.io/address/${account}`, "_blank")}
               >
-                View on Sepolia Etherscan
+                <span className="text-xs font-sans">View on Etherscan</span>
               </DropdownItem>
               <DropdownItem
                 key="disconnect"
                 color="danger"
-                startContent={<SignOut size={16} weight="bold" />}
+                startContent={<SignOut size={15} weight="regular" />}
                 onPress={disconnectWallet}
                 textValue="Disconnect"
               >
-                Disconnect Wallet
+                <span className="text-xs font-sans">Disconnect</span>
               </DropdownItem>
             </DropdownMenu>
           </Dropdown>
@@ -243,10 +164,9 @@ export function AppNavbar({
           <Button
             color="primary"
             size="sm"
-            variant="shadow"
             onPress={connectWallet}
-            startContent={<Wallet size={16} weight="duotone" />}
-            className="font-bold text-xs h-8 px-4 rounded-xl shadow-md shadow-primary/20 bg-gradient-to-r from-primary to-cyan-500 text-white transition-all hover:scale-[1.02] active:scale-95"
+            startContent={<Wallet size={16} weight="regular" />}
+            className="font-medium text-xs h-8 px-3.5 rounded-lg bg-foreground text-background shadow-none"
           >
             Connect Wallet
           </Button>
