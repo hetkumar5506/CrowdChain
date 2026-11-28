@@ -2,14 +2,11 @@
 
 <div align="center">
 
-[![CI](https://github.com/hetkumar5506/CrowdChain/actions/workflows/ci.yml/badge.svg)](https://github.com/hetkumar5506/CrowdChain/actions/workflows/ci.yml)
-[![Ethereum Sepolia](https://img.shields.io/badge/Ethereum-Sepolia_Testnet-3c3c3d?style=for-the-badge&logo=ethereum&logoColor=white)](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code)
-[![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?style=for-the-badge&logo=solidity&logoColor=white)](https://soliditylang.org/)
-[![Hardhat](https://img.shields.io/badge/Hardhat-2.30-yellow?style=for-the-badge&logo=nodedotjs&logoColor=black)](https://hardhat.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-14_App_Router-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38bdf8?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Ethers.js](https://img.shields.io/badge/Ethers.js-v6-2535a0?style=for-the-badge&logo=javascript&logoColor=white)](https://docs.ethers.org/v6/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](./LICENSE)
+<a href="https://ethereum.org/" target="_blank"><img src="./docs/icons/ethereum.svg" width="48" height="48" alt="Ethereum" /></a>&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://soliditylang.org/" target="_blank"><img src="./docs/icons/solidity.svg" width="48" height="48" alt="Solidity" /></a>&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://hardhat.org/" target="_blank"><img src="./docs/icons/hardhat.svg" width="48" height="48" alt="Hardhat" /></a>&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://docs.ethers.org/v6/" target="_blank"><img src="./docs/icons/ethers.svg" width="48" height="48" alt="Ethers.js" /></a>&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://nextjs.org/" target="_blank"><img src="./docs/icons/nextjs.svg" width="48" height="48" alt="Next.js" /></a>
 
 <p align="center">
   <b>A trustless, non-custodial, and verifiable crowdfunding dApp on Ethereum Sepolia.</b><br/>
