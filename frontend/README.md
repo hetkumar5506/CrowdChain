@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CrowdChain — Frontend Application
 
-## Getting Started
+This directory contains the user interface for **CrowdChain**, a decentralized crowdfunding dApp on the Ethereum Sepolia network. The frontend is built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, and **Ethers.js v6**, modeled after the clean, high-contrast **Reloadr design system**.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 🎨 Design Philosophy & Principles
+
+- **Zero Bloat**: No heavy UI frameworks (no HeroUI, no shadcn). Pure semantic CSS tokens with minimal runtime dependencies.
+- **Pure Semantic Color Tokens (`oklch`)**: Clean light mode with crisp card surfaces, and pure zero-chroma charcoal dark mode (`oklch(0.145 0 0)`).
+- **No Layout Shift**: All figures (ETH amounts, percentages, countdown timers) use `tabular-nums` and `animate-pulse` skeleton states to prevent layout shift during Web3 RPC calls.
+- **Strict Monospace Usage**: Monospace is reserved strictly for Ethereum wallet and smart contract addresses; all UI copy uses **Space Grotesk** and standard system typography.
+- **Zero Dummy Data**: Renders strictly live on-chain data fetched directly from the deployed Sepolia smart contract.
+
+---
+
+## 🛠 Tech Stack
+
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript
+- **Web3 Layer**: Ethers.js v6
+- **Styling**: Tailwind CSS with custom `oklch` CSS variables
+- **Typography**: Space Grotesk (`next/font/google`)
+- **Icons**: `reicon-react`
+- **Animations**: `framer-motion` (MotionConfig with reduced motion support)
+
+---
+
+## 📁 Architecture & File Layout
+
+```text
+frontend/
+├── app/
+│   ├── globals.css         # Reloadr oklch semantic token system & component styles
+│   ├── layout.tsx          # Space Grotesk font configuration & no-flash theme script
+│   └── page.tsx            # Single-vault interface & transaction state machine
+├── components/
+│   └── Accordion.tsx       # Animated Protocol Mechanics accordion component
+├── hooks/
+│   └── useCrowdChain.ts    # Web3 state machine, wallet lifecycle & multi-RPC failover
+├── lib/
+│   └── contract.ts         # Contract address & ABI definition
+├── public/                 # Static assets & favicon
+├── package.json
+└── tailwind.config.ts
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## ⚡ Multi-RPC Failover Engine
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To ensure uninterrupted uptime and eliminate rate-limiting errors (`429 Too Many Requests` or `401 Unauthorized`), the custom hook [`useCrowdChain.ts`](./hooks/useCrowdChain.ts) queries multiple public and authenticated RPC endpoints in fallback sequence:
 
-## Learn More
+1. `process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL` (Authenticated Alchemy endpoint)
+2. `https://ethereum-sepolia-rpc.publicnode.com`
+3. `https://sepolia.gateway.tenderly.co`
+4. `https://1rpc.io/sepolia`
+5. Browser `window.ethereum` fallback
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🚀 Getting Started
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 1. Install Dependencies
+```bash
+npm install
+```
 
-## Deploy on Vercel
+### 2. Environment Variables
+Create a `.env.local` file in `frontend/`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```env
+NEXT_PUBLIC_CONTRACT_ADDRESS="0x1e88890FF933F3193087C54E2d536111768bE865"
+NEXT_PUBLIC_SEPOLIA_RPC_URL="https://eth-sepolia.g.alchemy.com/v2/your_alchemy_key"
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 3. Run Development Server
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### 4. Production Build & Linting
+```bash
+npm run build
+npm run lint
+```
+
+---
+
+## 📄 License
+
+This frontend is open-source software licensed under the [MIT License](../LICENSE).

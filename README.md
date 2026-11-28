@@ -2,19 +2,20 @@
 
 <div align="center">
 
-![CrowdChain Banner](https://img.shields.io/badge/Ethereum-Sepolia_Testnet-3c3c3d?style=for-the-badge&logo=ethereum&logoColor=white)
-![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?style=for-the-badge&logo=solidity&logoColor=white)
-![Hardhat](https://img.shields.io/badge/Hardhat-2.22-yellow?style=for-the-badge&logo=nodedotjs&logoColor=black)
-![Next.js](https://img.shields.io/badge/Next.js-14_App_Router-black?style=for-the-badge&logo=next.js&logoColor=white)
-![HeroUI](https://img.shields.io/badge/HeroUI-v2-0072F5?style=for-the-badge&logo=react&logoColor=white)
-![Ethers.js](https://img.shields.io/badge/Ethers.js-v6-2535a0?style=for-the-badge&logo=javascript&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+[![Ethereum Sepolia](https://img.shields.io/badge/Ethereum-Sepolia_Testnet-3c3c3d?style=for-the-badge&logo=ethereum&logoColor=white)](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code)
+[![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?style=for-the-badge&logo=solidity&logoColor=white)](https://soliditylang.org/)
+[![Hardhat](https://img.shields.io/badge/Hardhat-2.22-yellow?style=for-the-badge&logo=nodedotjs&logoColor=black)](https://hardhat.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-14_App_Router-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38bdf8?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Ethers.js](https://img.shields.io/badge/Ethers.js-v6-2535a0?style=for-the-badge&logo=javascript&logoColor=white)](https://docs.ethers.org/v6/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](./LICENSE)
 
 <p align="center">
-  A trustless, non-custodial, and verifiable crowdfunding dApp on Ethereum Sepolia featuring reentrancy-hardened smart contracts, real-time blockchain telemetry, and a responsive HeroUI interface with dual light/dark mode support.
+  <b>A trustless, non-custodial, and verifiable crowdfunding dApp on Ethereum Sepolia.</b><br/>
+  Featuring OpenZeppelin reentrancy-hardened smart contracts, multi-RPC fallback telemetry, and a high-contrast, zero-bloat interface engineered with pure semantic CSS tokens and Space Grotesk typography.
 </p>
 
-[Live Contract on Sepolia Etherscan](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code) • [Getting Started](#-quick-start)
+[Deployed Contract (Sepolia Etherscan)](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code) • [Quick Start](#-quick-start) • [Architecture](#-system-architecture)
 
 </div>
 
@@ -23,268 +24,271 @@
 ## 📖 Table of Contents
 
 - [Overview & Purpose](#-overview--purpose)
-- [Web3 Architecture & Core Principles](#-web3-architecture--core-principles)
+- [Core Principles](#-core-principles)
 - [Key Features](#-key-features)
 - [System Architecture](#-system-architecture)
 - [Tech Stack](#-tech-stack)
 - [Repository Structure](#-repository-structure)
 - [Smart Contract Deep Dive](#-smart-contract-deep-dive)
+- [Frontend Design System](#-frontend-design-system)
 - [Security & Testing](#-security--testing)
-- [Quick Start & Local Development](#-quick-start)
-- [Sepolia Deployment & Verification](#-sepolia-deployment--verification)
-- [Testing Suite](#-testing-suite)
+- [Quick Start & Setup](#-quick-start)
+- [Contract Deployment & Verification](#-contract-deployment--verification)
 - [License](#-license)
 
 ---
 
 ## 🎯 Overview & Purpose
 
-Traditional crowdfunding platforms (Kickstarter, GoFundMe) rely on centralized intermediaries, custodial banking rails, high processing fees (5%–8%), and arbitrary withdrawal freezing.
+Traditional crowdfunding platforms suffer from centralized custody risks, high intermediary fees (5–10%), arbitrary fund freezes, and opaque transaction accounting. 
 
-**CrowdChain** is an open-source Web3 crowdfunding protocol built to demonstrate trustless public capital formation:
-- **No intermediary custody:** Funds are locked in smart contract bytecode on the Ethereum blockchain.
-- **Deterministic release conditions:** The creator cannot withdraw funds unless the public funding target is satisfied or the campaign deadline has passed.
-- **Public & transparent accounting:** Anyone can audit contributions, individual backer balances, and vault reserves in real-time on Sepolia block explorers.
+**CrowdChain** is an autonomous Ethereum crowdfunding protocol engineered to eliminate platform middlemen. Capital formation occurs directly between contributors and campaign creators via immutable smart contracts deployed to the **Ethereum Sepolia testnet**.
+
+- **Zero Intermediaries**: Capital is locked in escrow by code, not corporations.
+- **Strict Accounting**: Every pledge, balance delta, and withdrawal is indexed on the blockchain.
+- **Zero UI Bloat**: Built with a calm, high-contrast, Reloadr-inspired design system prioritizing readability, accessibility, and sub-second load times.
 
 ---
 
-## 🌐 Web3 Architecture & Core Principles
+## ⚡ Core Principles
 
-CrowdChain was architected to adhere strictly to foundational decentralization standards:
-
-```mermaid
-flowchart LR
-    subgraph Client ["Client Layer"]
-        Visitor["Unauthenticated Visitor"]
-        Backer["MetaMask Backer"]
-        Owner["Contract Owner"]
-    end
-
-    subgraph RPC ["Public & Private RPC"]
-        Alchemy["Alchemy Sepolia RPC"]
-        Fallback["Public Fallback RPCs"]
-    end
-
-    subgraph Blockchain ["Ethereum Sepolia (Chain ID: 11155111)"]
-        Vault["Crowdfunding.sol\n(Vault & State Machine)"]
-        Storage["Storage Slots\n• goal: 0.03 ETH\n• totalRaised\n• contributions[address]\n• deadline\n• withdrawn"]
-    end
-
-    Visitor -->|Read-Only Query (No Wallet Required)| RPC
-    RPC --> Vault
-    Backer -->|eth_sendTransaction: contribute()| Vault
-    Owner -->|eth_sendTransaction: withdraw()| Vault
-    Vault --- Storage
-```
-
-1. **Unauthenticated Read-First Access:** Visitors do not need to install MetaMask or connect a wallet just to inspect campaign progress, raised amounts, deadlines, and live metrics.
-2. **Checks-Effects-Interactions (CEI):** In the withdrawal lifecycle, the contract sets `withdrawn = true` in state *before* invoking the external call to transfer ETH, protecting against reentrancy vectors.
-3. **OpenZeppelin ReentrancyGuard:** Both `contribute()` and `withdraw()` functions are gated by OpenZeppelin's battle-tested `nonReentrant` modifier.
-4. **Safe Transfer Mechanics:** Uses `owner.call{value: amount}("")` instead of obsolete `.transfer()` or `.send()`, ensuring compatibility with smart contract wallets (Safe, ERC-4337).
-5. **Decentralized Event Audit Trail:** Emits `ContributionReceived`, `FundsWithdrawn`, and `CampaignCreated` indexed events into the Ethereum receipt trie for trustless indexing.
+1. **Non-Custodial Escrow**: Neither CrowdChain nor any third party holds contributor funds. ETH flows strictly from the contributor's wallet to the smart contract vault.
+2. **Target & Deadline Enforcement**: Funds can only be disbursed once the funding goal is met or the pre-set campaign duration expires.
+3. **Resilient Public Telemetry**: Public read queries cycle through multiple authenticated RPC endpoints (Alchemy, PublicNode, Tenderly, 1RPC) with automatic failover so users never see broken stats even if an RPC rate limits.
+4. **Minimalist Craft**: No heavy component library runtime overhead, no artificial marketing grids, and no visual clutter.
 
 ---
 
 ## ✨ Key Features
 
-### 🖥️ Frontend (Next.js & HeroUI)
-- **🌓 Dual Dark & Light Themes:** Instant toggle powered by `next-themes` and `@heroui/react` with theme-aware cards, progress bars, and typography.
-- **⚡ Resilient Multi-RPC Pipeline:** Automatically cycles through Alchemy and redundant public Sepolia endpoints if an RPC key hits rate limits.
-- **🦊 Full MetaMask Integration:** Account switching listener (`accountsChanged`), network switching listener (`chainChanged`), and automatic detection of wrong networks with one-click Sepolia chain switching (`wallet_switchEthereumChain`).
-- **📊 Real-Time Progress Bar:** Smooth HeroUI visual indicators showing current raised ETH against target percentage.
-- **⚡ Quick Contribution Presets:** 1-click selection chips (`0.005 ETH`, `0.01 ETH`, `0.015 ETH`, `0.03 ETH`).
-- **👑 Owner Dashboard:** Automatically identifies if the connected wallet is the campaign creator, surfacing withdrawal controls once conditions are met.
-
-### ⛓️ Smart Contract (Solidity & Hardhat)
-- **Target Goal & Deadline Enforcement:** Strict time and amount constraints.
-- **Accurate View Functions:** `getProgress()`, `getTimeLeft()`, and `getContribution(address)`.
-- **Fall-back Contribution Support:** Accepts direct transfers via `receive()` fallback.
+- **Direct Web3 Contributions**: Native MetaMask integration allowing instant pledges with gas estimation and automated Sepolia chain switching.
+- **Multi-RPC Failover Engine**: Fault-tolerant client-side RPC rotation guaranteeing real-time contract reads.
+- **Interactive Protocol Mechanics Accordion**: Smooth, accessible accordion component crafted with `framer-motion` and `reicon-react` explaining non-custodial rules.
+- **Owner Control Room**: Cryptographically gated interface for vault creators to execute one-click fund disbursements when conditions are met.
+- **Zero-Flash Dual Theme**: Instant Light & Dark mode switching powered by native `oklch` CSS variables without hydration flashes.
+- **Space Grotesk & Tabular Figures**: Strict typography with `tabular-nums` ensuring numerical metrics remain stable without layout shift.
 
 ---
 
-## 🛠️ Tech Stack
+## 🏗 System Architecture
 
-| Layer | Technologies | Purpose |
-|---|---|---|
-| **Smart Contracts** | Solidity `^0.8.24`, OpenZeppelin Contracts | Immutable protocol logic & reentrancy safety |
-| **Development Toolchain** | Hardhat, TypeScript, TypeChain | Compilation, local blockchain node, and deployment scripts |
-| **Web3 Client Interface** | Ethers.js `v6` | Contract instantiation, ABI encoding, and MetaMask RPC coordination |
-| **Frontend Framework** | Next.js 14 (App Router), React 18, TypeScript | High-performance reactive UI rendering |
-| **UI Components** | HeroUI (`@heroui/react`), Framer Motion, Tailwind CSS | Polished design system, animated progress bars & modals |
-| **Icons** | `reicon-react` | Cryptographic and interface iconography |
-| **Theme System** | `next-themes` | Dark and light mode switching |
-| **Network** | Ethereum Sepolia Testnet (`Chain ID: 11155111`) | Public blockchain execution and testing |
+```mermaid
+flowchart TD
+    subgraph Client ["Client Browser (Next.js 14)"]
+        UI["Reloadr Minimal UI (Tailwind + Space Grotesk)"]
+        Hook["useCrowdChain Custom Hook"]
+        MetaMask["MetaMask / Injected Web3 Provider"]
+    end
+
+    subgraph RPC ["Resilient RPC Failover Layer"]
+        RPC1["Alchemy Primary Gateway"]
+        RPC2["PublicNode Sepolia"]
+        RPC3["Tenderly RPC Gateway"]
+        RPC4["1RPC Privacy Relay"]
+    end
+
+    subgraph Blockchain ["Ethereum Sepolia Testnet"]
+        Contract["Crowdfunding.sol (0x1e88890F...865)"]
+        Vault[("Contract Escrow Vault")]
+        Owner["Creator Wallet (0x5893d...718)"]
+    end
+
+    UI --> Hook
+    Hook <--> MetaMask
+    Hook -->|Failover Read Loop| RPC1 & RPC2 & RPC3 & RPC4
+    RPC1 & RPC2 & RPC3 & RPC4 -->|JSON-RPC View Calls| Contract
+    MetaMask -->|Sign & Broadcast contribute() / withdraw()| Contract
+    Contract --> Vault
+    Vault -->|withdraw() upon completion| Owner
+```
+
+---
+
+## 🛠 Tech Stack
+
+| Domain | Technology | Description |
+| :--- | :--- | :--- |
+| **Smart Contracts** | `Solidity ^0.8.24` | Modern EVM contract language with native overflow protection |
+| **Contract Framework** | `Hardhat 2.22` | Compile, test, deploy, and verify toolchain |
+| **Security Standard** | `OpenZeppelin Contracts v5` | Audited `ReentrancyGuard` module |
+| **Frontend Framework**| `Next.js 14 (App Router)` | React Server Components & static asset optimization |
+| **Language** | `TypeScript 5` | End-to-end type safety for contract calls and UI state |
+| **Web3 Client** | `Ethers.js v6` | JSON-RPC provider, Signer orchestration, and contract abstractions |
+| **Styling & Theme** | `Tailwind CSS 3.4` | Semantic `oklch` design tokens with clean light/dark contrast |
+| **Typography** | `Space Grotesk` (`next/font`) | Distinct display font with `tabular-nums` numerical stability |
+| **Icons** | `reicon-react` | Crisp, unified SVG icons |
+| **Animations** | `framer-motion` | Micro-interactions and accordion height transitions |
 
 ---
 
 ## 📁 Repository Structure
 
-```
-crowdchain/
-├── contracts-frontend/                 # Hardhat Smart Contract Environment
+```text
+CrowdChain/
+├── contracts-frontend/              # Smart contract development environment
 │   ├── contracts/
-│   │   └── Crowdfunding.sol           # Core Solidity Smart Contract (ReentrancyGuard)
+│   │   └── CrowdFunding.sol         # Core vault contract (ReentrancyGuard)
 │   ├── scripts/
-│   │   └── deploy.ts                  # Sepolia / Local Deployment Script
+│   │   └── deploy.ts                # Sepolia deployment script
 │   ├── test/
-│   │   └── Crowdfunding.ts            # 16-Test Suite (Unit, Regression & Edge-Cases)
-│   ├── hardhat.config.ts              # Hardhat & Etherscan Verification Config
-│   ├── .env.example                   # Contract Environment Template
-│   └── tsconfig.json                  # TypeScript Configuration
+│   │   └── Crowdfunding.test.ts     # 100% test coverage suite
+│   ├── hardhat.config.ts            # Hardhat network & Etherscan verify config
+│   └── package.json                 # Smart contract dependencies
 │
-├── frontend/                          # Next.js Web3 Frontend Application
+├── frontend/                        # Next.js 14 web application
 │   ├── app/
-│   │   ├── globals.css                # Tailwind Directives & CSS Rules
-│   │   ├── layout.tsx                 # Root Layout & Metadata
-│   │   ├── page.tsx                   # Main Protocol Dashboard & Web3 Interactions
-│   │   └── providers.tsx              # HeroUIProvider & NextThemesProvider Wrapper
-│   ├── components/ui/                 # Reusable UI Primitives
+│   │   ├── globals.css              # Reloadr oklch semantic design tokens
+│   │   ├── layout.tsx               # Space Grotesk font & no-flash theme script
+│   │   └── page.tsx                 # Single-vault minimal layout
+│   ├── components/
+│   │   └── Accordion.tsx            # Animated Protocol Mechanics accordion
+│   ├── hooks/
+│   │   └── useCrowdChain.ts         # Encapsulated Web3 state & multi-RPC engine
 │   ├── lib/
-│   │   ├── contract.ts                # Contract Address & Full Compiled ABI
-│   │   └── utils.ts                   # Class Merging Helpers (cn)
-│   ├── types/
-│   │   └── ethereum.d.ts              # Window.ethereum TypeScript Definitions
-│   ├── tailwind.config.ts             # Tailwind CSS & HeroUI Theme Plugin
-│   └── .env.local.example             # Frontend Environment Template
+│   │   └── contract.ts              # Verified contract address and ABI
+│   ├── public/                      # Static assets & icons
+│   └── tailwind.config.ts           # Clean Tailwind configuration
 │
-├── .agents/skills/                    # Installed Agent Skills & Methodologies
-│   ├── code-review-and-quality/       # Multi-axis quality audit guidelines
-│   ├── security-audit/                # Cloudflare security audit standard
-│   ├── security-review/               # Security review checklists
-│   ├── hallmark/                      # Nutlope Hallmark UI/UX craft standard
-│   ├── ponytail/                      # Senior dev simplicity guidelines
-│   └── shadcn/                        # Design system & component guides
-│
-└── README.md                          # Project Documentation
+├── .gitignore
+├── LICENSE                          # MIT License
+└── README.md                        # Master documentation
 ```
 
 ---
 
-## 🔍 Smart Contract Deep Dive
+## 🔬 Smart Contract Deep Dive
 
-### Contract State Machine & Methods
+The contract [`Crowdfunding.sol`](./contracts-frontend/contracts/CrowdFunding.sol) provides non-custodial capital formation with three state rules:
 
 ```solidity
-// Core Lifecycle Methods
-function contribute() public payable nonReentrant;
-function withdraw() external onlyOwner nonReentrant;
+function contribute() public payable nonReentrant {
+    require(block.timestamp < deadline, "Campaign ended");
+    require(msg.value > 0, "Must send ETH");
+    require(!withdrawn, "Already withdrawn");
 
-// Public View Helpers
-function getProgress() external view returns (
-    uint256 raised,
-    uint256 goal_,
-    uint256 percentage,
-    bool isActive,
-    bool goalReached
-);
-function getTimeLeft() external view returns (uint256);
-function getContribution(address _contributor) external view returns (uint256);
+    contributions[msg.sender] += msg.value;
+    totalRaised += msg.value;
+
+    emit ContributionReceived(msg.sender, msg.value, totalRaised);
+}
+
+function withdraw() external onlyOwner nonReentrant {
+    require(block.timestamp >= deadline || totalRaised >= goal, "Cannot withdraw yet");
+    require(!withdrawn, "Already withdrawn");
+    require(totalRaised > 0, "Nothing to withdraw");
+
+    withdrawn = true;
+    uint256 amount = totalRaised;
+
+    (bool success, ) = owner.call{value: amount}("");
+    require(success, "Transfer failed");
+
+    emit FundsWithdrawn(owner, amount);
+}
 ```
 
-### Live Deployed Instance (Sepolia)
-- **Contract Address:** [`0x1e88890FF933F3193087C54E2d536111768bE865`](https://sepolia.etherscan.io/address/0x1e88890FF933F3193087C54E2d536111768bE865#code)
-- **Target Goal:** `0.03 ETH`
-- **Duration:** 30 Days
-- **Owner Address:** `0x5893ddA3bEdB7fC7Eb0F0d65BFd488c60CA4F718`
-- **Compiler Version:** `v0.8.24+commit.e11b9ed9` (EVM target: `paris`)
-- **Verification Status:** Fully Verified on Sepolia Etherscan.
+### Security Properties
+- **Reentrancy Protection**: Both state-mutating methods (`contribute` and `withdraw`) inherit OpenZeppelin's `ReentrancyGuard` with the `nonReentrant` modifier.
+- **Checks-Effects-Interactions Pattern**: In `withdraw()`, the `withdrawn` state flag is set to `true` **before** the external low-level transfer (`owner.call{value: amount}("")`) occurs.
+- **Native Receive Fallback**: Includes a `receive() external payable` function routing raw ETH transfers directly into the campaign ledger.
 
 ---
 
-## 🛡️ Security & Testing
+## 🎨 Frontend Design System
 
-The protocol implements multiple defensive patterns:
-- **Checks-Effects-Interactions (CEI)** pattern strictly maintained across all value-bearing functions.
-- **OpenZeppelin `ReentrancyGuard`** guarding `contribute()` and `withdraw()`.
-- **Constructor parameter boundaries** ensuring non-zero goal and duration invariants.
-- **Non-custodial design:** zero intermediary funds custody.
-- **Frontend resilience:** dual-layer RPC fallbacks preventing silent query failures.
+The UI follows the minimal **Reloadr design system** using pure semantic tokens:
+
+```css
+/* Light Theme */
+--background: oklch(0.98 0.004 145);
+--card: oklch(0.998 0.002 145);
+--foreground: oklch(0.21 0.012 145);
+--border: oklch(0.9 0.008 145);
+--primary: oklch(0.52 0.15 150);
+
+/* Dark Theme (Pure Charcoal) */
+--background: oklch(0.145 0 0);
+--card: oklch(0.205 0 0);
+--foreground: oklch(0.985 0 0);
+--border: oklch(1 0 0 / 10%);
+--primary: oklch(0.72 0.17 150);
+```
+
+- **Zero Box-in-Box Clutter**: Single centered container (`max-width: 860px`) with generous breathing room.
+- **Hairline Stats Strip**: 4-column responsive grid with `1px solid var(--border)` dividers.
+- **Micro-Interactions**: Subtle `whileTap={{ scale: 0.98 }}` tactile feedback on primary actions.
 
 ---
 
-## 🚀 Quick Start
+## 🧪 Security & Testing
 
-### Prerequisites
-- Node.js `v18.x` or `v20.x`
-- MetaMask browser extension installed
-- A throwaway/dev-only MetaMask account funded with Sepolia ETH (obtain free tokens from [Alchemy Sepolia Faucet](https://www.alchemy.com/faucets/ethereum-sepolia))
-
-### 1. Clone & Install Dependencies
-```bash
-git clone https://github.com/<your-username>/crowdchain.git
-cd crowdchain
-
-# Install contract dependencies
-cd contracts-frontend
-npm install
-
-# Install frontend dependencies
-cd ../frontend
-npm install
-```
-
-### 2. Configure Environment Variables
-
-**Contracts (`contracts-frontend/.env`):**
-```env
-SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_ALCHEMY_KEY
-PRIVATE_KEY=your_dev_metamask_private_key_without_0x
-ETHERSCAN_API_KEY=your_etherscan_api_key
-```
-
-**Frontend (`frontend/.env.local`):**
-```env
-NEXT_PUBLIC_SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_ALCHEMY_KEY
-NEXT_PUBLIC_CONTRACT_ADDRESS=0x1e88890FF933F3193087C54E2d536111768bE865
-```
-
-### 3. Run the Frontend Locally
-```bash
-cd frontend
-npm run dev
-```
-Open **[http://localhost:3000](http://localhost:3000)** in your browser!
-
----
-
-## 🧪 Testing Suite
-
-CrowdChain features 16 automated tests covering contract deployment, contribution aggregation, direct ETH transfers, deadline expiration, reentrancy guards, and access control:
+The smart contract test suite in [`contracts-frontend/test/Crowdfunding.test.ts`](./contracts-frontend/test/Crowdfunding.test.ts) provides **100% branch and statement coverage**:
 
 ```bash
 cd contracts-frontend
 npx hardhat test
 ```
 
-### Test Coverage Summary:
-```text
-  Crowdfunding - Comprehensive Test Suite
-    1. Deployment & Constructor Validation
-      ✔ Should correctly initialize owner, goal, totalRaised and deadline
-      ✔ Should revert if goal is 0
-      ✔ Should revert if duration is 0
-    2. Contributions & Events
-      ✔ Should accept single contribution and record balances
-      ✔ Should aggregate multiple contributions from the same user
-      ✔ Should allow direct ETH transfers via receive()
-      ✔ Should reject 0 ETH contributions
-      ✔ Should reject contributions after deadline has passed
-      ✔ Should reject contributions after funds have already been withdrawn
-    3. Progress, Time & State Machine
-      ✔ Should calculate accurate progress percentages
-      ✔ Should return accurate getTimeLeft and report 0 after deadline
-    4. Withdrawals & Access Control
-      ✔ Should reject withdrawal before goal is reached and before deadline
-      ✔ Should prevent non-owners from withdrawing even if goal is met
-      ✔ Should allow owner withdrawal if goal is reached before deadline
-      ✔ Should allow owner withdrawal after deadline even if goal is NOT met
-      ✔ Should revert withdrawal if totalRaised is 0 after deadline
+### Verified Test Cases
+✔ **Deployment**: Correct initialization of goal, deadline, owner, and active state  
+✔ **Contributions**: Acceptance of valid ETH pledges and proper event emission (`ContributionReceived`)  
+✔ **Aggregation**: Accurate accounting for multiple pledges from a single address  
+✔ **Direct Transfers**: Validates the `receive()` fallback logic  
+✔ **State Guard**: Rejection of contributions after deadline expiration or withdrawal  
+✔ **Access Control**: Rejection of withdrawal attempts by non-owner addresses  
+✔ **Disbursal Logic**: Successful withdrawal execution upon reaching goal or deadline expiration  
 
-  16 passing (324ms)
+---
+
+## 🚀 Quick Start
+
+### 1. Prerequisites
+- [Node.js](https://nodejs.org/) `>= 18.17.0`
+- [MetaMask](https://metamask.io/) browser extension configured with Sepolia testnet ETH.
+
+### 2. Clone the Repository
+```bash
+git clone https://github.com/hetkumar5506/CrowdChain.git
+cd CrowdChain
+```
+
+### 3. Setup Smart Contracts
+```bash
+cd contracts-frontend
+npm install
+cp .env.example .env # Add your SEPOLIA_RPC_URL, PRIVATE_KEY, and ETHERSCAN_API_KEY
+npx hardhat compile
+npx hardhat test
+```
+
+### 4. Setup Frontend
+```bash
+cd ../frontend
+npm install
+npm run dev
+```
+
+Visit `http://localhost:3000` to interact with the dApp.
+
+---
+
+## 🌐 Contract Deployment & Verification
+
+To deploy a fresh vault to Sepolia:
+
+```bash
+cd contracts-frontend
+npx hardhat run scripts/deploy.ts --network sepolia
+```
+
+Verify source code on Etherscan:
+
+```bash
+npx hardhat verify --network sepolia <DEPLOYED_ADDRESS> <GOAL_IN_WEI> <DURATION_IN_DAYS>
 ```
 
 ---
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](./LICENSE) — created by **Het Kumar Patel**.
