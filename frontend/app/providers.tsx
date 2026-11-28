@@ -1,15 +1,12 @@
 "use client";
 
-import { HeroUIProvider } from "@heroui/react";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
-import React from "react";
+import { ReactNode } from "react";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children }: { children: ReactNode }) {
   return (
-    <NextThemesProvider attribute="class" defaultTheme="dark">
-      <HeroUIProvider>
-        {children}
-      </HeroUIProvider>
+    <NextThemesProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      {children}
     </NextThemesProvider>
   );
 }

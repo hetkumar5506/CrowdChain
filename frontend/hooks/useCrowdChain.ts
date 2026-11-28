@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ethers } from "ethers";
 import { CONTRACT_ADDRESS, CONTRACT_ABI } from "@/lib/contract";
 
@@ -34,23 +34,6 @@ export function formatCountdown(totalSeconds: number): string {
   return `${minutes}m left`;
 }
 
-export interface CampaignData {
-  id: string;
-  title: string;
-  tagline: string;
-  description: string;
-  category: string;
-  coverGradient: string;
-  creator: string;
-  raised: string;
-  goal: string;
-  percentage: number;
-  isActive: boolean;
-  goalReached: boolean;
-  timeLeft: number;
-  isContractVault?: boolean;
-}
-
 export function useCrowdChain() {
   // Web3 State
   const [signer, setSigner] = useState<ethers.JsonRpcSigner | null>(null);
@@ -63,7 +46,7 @@ export function useCrowdChain() {
   const [contractPercentage, setContractPercentage] = useState(0);
   const [contractIsActive, setContractIsActive] = useState(true);
   const [contractGoalReached, setContractGoalReached] = useState(false);
-  const [contractTimeLeft, setContractTimeLeft] = useState(2592000); // 30 days
+  const [contractTimeLeft, setContractTimeLeft] = useState(0);
   const [contractOwner, setContractOwner] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [myContribution, setMyContribution] = useState("0");
@@ -119,11 +102,11 @@ export function useCrowdChain() {
         setDataLoading(false);
         return;
       } catch (err) {
-        console.warn(`RPC ${rpc} error:`, err);
+        console.warn(`RPC ${rpc} query:`, err);
       }
     }
 
-    // Browser provider fallback
+    // Fallback to browser provider
     if (typeof window !== "undefined" && window.ethereum) {
       try {
         const browserProvider = new ethers.BrowserProvider(window.ethereum);
@@ -143,7 +126,7 @@ export function useCrowdChain() {
         setContractTimeLeft(Number(timeLeftBn));
         setContractOwner(ownerAddr);
       } catch (e) {
-        console.error("Browser query fallback error:", e);
+        console.error("Browser fallback error:", e);
       }
     }
 
@@ -284,7 +267,7 @@ export function useCrowdChain() {
     try {
       const writableContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
       const tx = await writableContract.withdraw();
-      setTxStatus("Withdrawal submitted... awaiting block confirmation.");
+      setTxStatus("Withdrawal submitted... awaiting confirmation.");
       await tx.wait();
       setTxType("success");
       setTxStatus("Raised vault funds successfully transferred to your owner wallet!");
@@ -302,12 +285,10 @@ export function useCrowdChain() {
     }
   };
 
-  // Initial fetch
   useEffect(() => {
     loadPublicCampaignData();
   }, [loadPublicCampaignData]);
 
-  // MetaMask event listeners
   useEffect(() => {
     if (typeof window === "undefined" || !window.ethereum) return;
 
@@ -335,7 +316,6 @@ export function useCrowdChain() {
     };
   }, [loadUserData]);
 
-  // Periodic polling every 20s
   useEffect(() => {
     const timer = setInterval(() => {
       loadPublicCampaignData();
@@ -343,74 +323,6 @@ export function useCrowdChain() {
     }, 20000);
     return () => clearInterval(timer);
   }, [loadPublicCampaignData, loadUserData, account]);
-
-  // Multi-campaign data with the active live contract vault
-  const campaigns: CampaignData[] = useMemo(() => {
-    return [
-      {
-        id: "active-vault",
-        title: "CrowdChain Protocol Vault #001",
-        tagline: "Smart Contract Core Pool",
-        description:
-          "The verified on-chain treasury contract. All contributions transfer directly to the immutable Sepolia vault secured by OpenZeppelin ReentrancyGuard.",
-        category: "Web3 Infrastructure",
-        coverGradient: "from-blue-600 via-indigo-600 to-cyan-500",
-        creator: contractOwner || "0x5893ddA3bEdB7fC7Eb0F0d65BFd488c60CA4F718",
-        raised: contractRaised,
-        goal: contractGoal,
-        percentage: contractPercentage,
-        isActive: contractIsActive,
-        goalReached: contractGoalReached,
-        timeLeft: contractTimeLeft,
-        isContractVault: true,
-      },
-      {
-        id: "decentralized-oracle",
-        title: "Decentralized Micro-Weather Oracles",
-        tagline: "Sensor Network on Ethereum",
-        description:
-          "Deploying open hardware ambient weather stations transmitting proof-of-climate telemetry verified through Sepolia zk-SNARK rollups.",
-        category: "DePIN & IoT",
-        coverGradient: "from-emerald-600 via-teal-600 to-cyan-600",
-        creator: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
-        raised: "0.018",
-        goal: "0.025",
-        percentage: 72,
-        isActive: true,
-        goalReached: false,
-        timeLeft: 1209600, // 14 days
-      },
-      {
-        id: "zk-voting-tooling",
-        title: "Zero-Knowledge DAO Governance Tool",
-        tagline: "Anonymous Voter Verification",
-        description:
-          "Open-source modular SDK enabling privacy-preserving quadratic voting and voter anonymous tallying on EVM chains.",
-        category: "Privacy & Tooling",
-        coverGradient: "from-purple-600 via-violet-600 to-pink-500",
-        creator: "0x1247E64b58A7A0D0BFFe9B9fC054D6D6b41295D3",
-        raised: "0.045",
-        goal: "0.040",
-        percentage: 112.5,
-        isActive: true,
-        goalReached: true,
-        timeLeft: 432000, // 5 days
-      },
-    ];
-  }, [
-    contractOwner,
-    contractRaised,
-    contractGoal,
-    contractPercentage,
-    contractIsActive,
-    contractGoalReached,
-    contractTimeLeft,
-  ]);
-
-  const totalRaisedCombined = useMemo(() => {
-    const contractNum = parseFloat(contractRaised) || 0;
-    return (contractNum + 0.018 + 0.045).toFixed(3);
-  }, [contractRaised]);
 
   return {
     account,
@@ -429,13 +341,10 @@ export function useCrowdChain() {
     txLoading,
     txStatus,
     txType,
-    campaigns,
-    totalRaisedCombined,
     connectWallet,
     disconnectWallet,
     switchNetwork,
     handleContribute,
     handleWithdraw,
-    loadPublicCampaignData,
   };
 }
