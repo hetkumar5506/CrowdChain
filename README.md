@@ -1,6 +1,5 @@
 <h1>
-  CrowdChain — Decentralized Crowdfunding Protocol
-  <img src="./docs/icons/logo-symbol.svg" height="49" alt="CrowdChain" style="vertical-align: middle; margin-left: 12px; margin-bottom: 4px;" />
+  CrowdChain — Decentralized Crowdfunding Protocol&nbsp;&nbsp;<img src="./docs/icons/logo-symbol.svg" height="46" align="absmiddle" alt="CrowdChain" />
 </h1>
 
 <div align="center">
