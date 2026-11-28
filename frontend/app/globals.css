@@ -393,32 +393,72 @@ body {
   margin-bottom: 16px;
 }
 
-.how-row {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 14px 0;
+/* Accordion / Protocol Mechanics (Reloadr aesthetic) */
+.accordion-root {
+  width: 100%;
+}
+
+.accordion-item {
   border-top: 1px solid var(--border);
-  font-size: 13px;
-  line-height: 1.5;
 }
 
-.how-num {
+.accordion-item:last-child {
+  border-bottom: none;
+}
+
+.accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: opacity 0.15s ease;
+}
+
+.accordion-trigger:hover {
+  opacity: 0.85;
+}
+
+.accordion-trigger-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.accordion-trigger-title {
   font-family: var(--font-display), var(--body);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted-foreground);
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
-  width: 20px;
-}
-
-.how-text {
-  color: var(--muted-foreground);
-}
-
-.how-text strong {
+  font-size: 14px;
+  font-weight: 600;
   color: var(--foreground);
+  letter-spacing: -0.01em;
+}
+
+.accordion-chevron {
+  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 4px;
+}
+
+.accordion-content-wrap {
+  overflow: hidden;
+}
+
+.accordion-content-inner {
+  padding: 0 0 16px 36px;
+}
+
+.accordion-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  margin: 0;
 }
 
 .foot {

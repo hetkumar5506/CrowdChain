@@ -16,7 +16,32 @@ import {
 } from "reicon-react";
 
 import { useCrowdChain, formatEth, formatCountdown } from "@/hooks/useCrowdChain";
+import { Accordion, AccordionItemData } from "@/components/Accordion";
 import { CONTRACT_ADDRESS } from "@/lib/contract";
+
+const PROTOCOL_MECHANICS: AccordionItemData[] = [
+  {
+    id: "01",
+    num: "01",
+    title: "Non-Custodial Escrow",
+    content:
+      "Contributions transfer directly to the immutable Sepolia smart contract vault with ReentrancyGuard protection. There are zero intermediate custodial accounts, third-party custody risks, or platform take rates.",
+  },
+  {
+    id: "02",
+    num: "02",
+    title: "All-or-Nothing Safeguard",
+    content:
+      "Campaign pools enforce an algorithmic threshold and deadline on-chain. Capital is strictly disbursed only when the funding target is fulfilled or the pre-programmed lock duration expires.",
+  },
+  {
+    id: "03",
+    num: "03",
+    title: "Transparent Verification",
+    content:
+      "Every pledge, balance delta, and owner disbursal is broadcast to Ethereum Sepolia mempools, permanently recorded in the ledger, and verifiable in real time on Etherscan.",
+  },
+];
 
 export default function Home() {
   const {
@@ -445,34 +470,11 @@ export default function Home() {
         )}
 
         {/* ========================================================================= */}
-        {/* 5. HOW IT WORKS                                                           */}
+        {/* 5. PROTOCOL MECHANICS ACCORDION                                           */}
         {/* ========================================================================= */}
         <section className="how">
           <h3 className="how-title">Protocol Mechanics</h3>
-
-          <div className="how-row">
-            <span className="how-num">01</span>
-            <div className="how-text">
-              <strong>Non-Custodial Escrow:</strong> ETH is locked directly into the
-              Sepolia smart contract without intermediate custodial wallets or platform take rates.
-            </div>
-          </div>
-
-          <div className="how-row">
-            <span className="how-num">02</span>
-            <div className="how-text">
-              <strong>All-or-Nothing Safeguard:</strong> Campaigns define a target threshold and
-              deadline. Capital releases only when the target is fulfilled or duration elapses.
-            </div>
-          </div>
-
-          <div className="how-row">
-            <span className="how-num">03</span>
-            <div className="how-text">
-              <strong>Transparent Verification:</strong> State and ledger transitions are indexed
-              publicly and can be verified independently on Etherscan.
-            </div>
-          </div>
+          <Accordion items={PROTOCOL_MECHANICS} defaultOpenId="01" />
         </section>
 
         {/* ========================================================================= */}
@@ -488,15 +490,8 @@ export default function Home() {
             </span>
           </div>
 
-          <div style={{ display: "flex", gap: 16 }}>
-            <a
-              href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span>Sepolia Etherscan</span>
-              <Link size={13} />
-            </a>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <span>Solidity • Hardhat • Ethers.js • Next.js</span>
             <a
               href="https://github.com/hetkumar5506/CrowdChain"
               target="_blank"
