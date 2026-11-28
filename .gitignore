@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Hardhat
+contracts-frontend/artifacts/
+contracts-frontend/cache/
+contracts-frontend/typechain/
+contracts-frontend/typechain-types/
+contracts-frontend/coverage/
+contracts-frontend/coverage.json
+
+# Next.js build
+frontend/.next/
+frontend/out/
+
+# Environment and sensitive keys
+.env
+.env.local
+.env.*.local
+*.env
+contracts-frontend/.env
+frontend/.env.local
+
+# Logs and debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# OS files
+.DS_Store
+*.pem
