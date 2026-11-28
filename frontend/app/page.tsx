@@ -54,6 +54,7 @@ export default function Home() {
     contractGoalReached,
     contractIsActive,
     contractTimeLeft,
+    contractWithdrawn,
     isOwner,
     myContribution,
     isRefundAvailable,
@@ -580,12 +581,18 @@ export default function Home() {
                 type="button"
                 whileTap={{ scale: 0.98 }}
                 onClick={handleWithdraw}
-                disabled={txLoading || !contractGoalReached}
+                disabled={txLoading || !contractGoalReached || contractWithdrawn}
                 className="primary-btn"
                 style={{ flexShrink: 0 }}
               >
                 <MoneyWithdraw size={15} />
-                <span>Withdraw Funds</span>
+                <span>
+                  {contractWithdrawn
+                    ? "Funds Disbursed"
+                    : txLoading
+                    ? "Withdrawing..."
+                    : "Withdraw Funds"}
+                </span>
               </motion.button>
             </div>
           </section>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { ethers } from "ethers";
 import { CONTRACT_ADDRESS, CONTRACT_ABI } from "@/lib/contract";
 import { useToast } from "@/components/Toast";
+import { parseContractError } from "@/lib/errorParser";
 
 export const SEPOLIA_CHAIN_ID = "0xaa36a7";
 export const SEPOLIA_CHAIN_ID_DECIMAL = 11155111;
@@ -49,6 +50,7 @@ export function useCrowdChain() {
   const [contractPercentage, setContractPercentage] = useState(0);
   const [contractIsActive, setContractIsActive] = useState(true);
   const [contractGoalReached, setContractGoalReached] = useState(false);
+  const [contractWithdrawn, setContractWithdrawn] = useState(false);
   const [contractTimeLeft, setContractTimeLeft] = useState(0);
   const [contractOwner, setContractOwner] = useState("");
   const [isOwner, setIsOwner] = useState(false);
@@ -90,10 +92,11 @@ export function useCrowdChain() {
         const provider = new ethers.JsonRpcProvider(rpc);
         const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
 
-        const [progress, timeLeftBn, ownerAddr] = await Promise.all([
+        const [progress, timeLeftBn, ownerAddr, isWithdrawn] = await Promise.all([
           contract.getProgress(),
           contract.getTimeLeft(),
           contract.owner(),
+          contract.withdrawn(),
         ]);
 
         const raisedEther = ethers.formatEther(progress.raised);
@@ -106,6 +109,7 @@ export function useCrowdChain() {
         setContractPercentage(pct);
         setContractIsActive(progress.isActive);
         setContractGoalReached(progress.goalReached);
+        setContractWithdrawn(Boolean(isWithdrawn));
         setContractTimeLeft(timeLeftSec);
         setContractOwner(ownerAddr);
 
@@ -126,10 +130,11 @@ export function useCrowdChain() {
         const browserProvider = new ethers.BrowserProvider(window.ethereum);
         const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, browserProvider);
 
-        const [progress, timeLeftBn, ownerAddr] = await Promise.all([
+        const [progress, timeLeftBn, ownerAddr, isWithdrawn] = await Promise.all([
           contract.getProgress(),
           contract.getTimeLeft(),
           contract.owner(),
+          contract.withdrawn(),
         ]);
 
         const timeLeftSec = Number(timeLeftBn);
@@ -138,6 +143,7 @@ export function useCrowdChain() {
         setContractPercentage(Number(progress.percentage));
         setContractIsActive(progress.isActive);
         setContractGoalReached(progress.goalReached);
+        setContractWithdrawn(Boolean(isWithdrawn));
         setContractTimeLeft(timeLeftSec);
         setContractOwner(ownerAddr);
         setIsRefundAvailable(timeLeftSec === 0 && !progress.goalReached);
@@ -299,11 +305,9 @@ export function useCrowdChain() {
       console.error(err);
       toast.dismiss(loadingId);
       setTxType("error");
-      const message =
-        (err as { reason?: string })?.reason ||
-        (err instanceof Error ? err.message : "Transaction failed");
-      setTxStatus(message);
-      toast.error(message, { title: "Contribution Failed" });
+      const parsed = parseContractError(err);
+      setTxStatus(parsed.message);
+      toast.error(parsed.message, { title: parsed.title });
     } finally {
       setTxLoading(false);
     }
@@ -354,11 +358,9 @@ export function useCrowdChain() {
       console.error(err);
       toast.dismiss(loadingId);
       setTxType("error");
-      const message =
-        (err as { reason?: string })?.reason ||
-        (err instanceof Error ? err.message : "Withdraw failed");
-      setTxStatus(message);
-      toast.error(message, { title: "Withdrawal Failed" });
+      const parsed = parseContractError(err);
+      setTxStatus(parsed.message);
+      toast.error(parsed.message, { title: parsed.title });
     } finally {
       setTxLoading(false);
     }
@@ -412,11 +414,9 @@ export function useCrowdChain() {
       console.error(err);
       toast.dismiss(loadingId);
       setTxType("error");
-      const message =
-        (err as { reason?: string })?.reason ||
-        (err instanceof Error ? err.message : "Refund failed");
-      setTxStatus(message);
-      toast.error(message, { title: "Refund Failed" });
+      const parsed = parseContractError(err);
+      setTxStatus(parsed.message);
+      toast.error(parsed.message, { title: parsed.title });
     } finally {
       setTxLoading(false);
     }
@@ -473,6 +473,7 @@ export function useCrowdChain() {
     contractGoalReached,
     contractTimeLeft,
     contractOwner,
+    contractWithdrawn,
     isOwner,
     myContribution,
     isRefundAvailable,
