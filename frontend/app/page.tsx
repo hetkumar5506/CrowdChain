@@ -101,7 +101,7 @@ export default function Home() {
   if (!mounted) return null;
 
   return (
-    <div className="layout">
+    <div className="page">
       {/* 1. HEADER */}
       <Header
         account={account}
@@ -112,7 +112,7 @@ export default function Home() {
         disconnectWallet={disconnectWallet}
       />
 
-      <main className="main-content">
+      <main>
         {/* Wrong Network Warning */}
         {isWrongNetwork && (
           <div

@@ -24,19 +24,21 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="header">
-      <div className="brand">
-        <div className="brand-dot" />
-        <span className="brand-name">CrowdChain</span>
-        <span className="brand-tag">Sepolia</span>
+    <header className="site-head">
+      <div>
+        <div className="brand-row">
+          <h1 className="wordmark">CrowdChain</h1>
+          <span className="brand-tag">Sepolia</span>
+        </div>
+        <p className="tagline">Decentralized Trustless Crowdfunding Protocol</p>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div className="head-actions">
         <button
           type="button"
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          className="theme-btn"
+          className="icon-btn"
         >
           {isDark ? <Sun size={15} /> : <Moon size={15} />}
         </button>
@@ -46,7 +48,7 @@ export function Header({
             <button
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
-              className="wallet-btn connected"
+              className="wallet-btn"
             >
               <span
                 style={{
@@ -172,7 +174,7 @@ export function Header({
           <button
             type="button"
             onClick={connectWallet}
-            className="wallet-btn"
+            className="wallet-btn wallet-btn-primary"
           >
             <Wallet size={15} />
             <span>Connect Wallet</span>
