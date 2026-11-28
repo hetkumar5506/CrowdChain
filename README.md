@@ -2,6 +2,7 @@
 
 <div align="center">
 
+[![CI](https://github.com/hetkumar5506/CrowdChain/actions/workflows/ci.yml/badge.svg)](https://github.com/hetkumar5506/CrowdChain/actions/workflows/ci.yml)
 [![Ethereum Sepolia](https://img.shields.io/badge/Ethereum-Sepolia_Testnet-3c3c3d?style=for-the-badge&logo=ethereum&logoColor=white)](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?style=for-the-badge&logo=solidity&logoColor=white)](https://soliditylang.org/)
 [![Hardhat](https://img.shields.io/badge/Hardhat-2.30-yellow?style=for-the-badge&logo=nodedotjs&logoColor=black)](https://hardhat.org/)

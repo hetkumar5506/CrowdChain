@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts-ci:
+    name: Smart Contracts CI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts-frontend
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: contracts-frontend/package-lock.json
+
+      - name: Install Contract Dependencies
+        run: npm ci
+
+      - name: Compile Contracts
+        run: npx hardhat compile
+
+      - name: Run Hardhat Test Suite (32 tests)
+        run: npm test
+
+  frontend-ci:
+    name: Frontend CI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Run Next.js Lint
+        run: npm run lint
+
+      - name: Build Next.js Production App
+        env:
+          NEXT_PUBLIC_CONTRACT_ADDRESS: "0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B"
+          NEXT_PUBLIC_FACTORY_ADDRESS: "0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B"
+          NEXT_PUBLIC_SEPOLIA_RPC_URL: "https://ethereum-sepolia-rpc.publicnode.com"
+        run: npm run build
