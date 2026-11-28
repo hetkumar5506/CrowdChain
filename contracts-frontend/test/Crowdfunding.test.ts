@@ -318,4 +318,26 @@ describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
       ).to.be.revertedWithCustomError(badge, "SoulboundNonTransferable");
     });
   });
+
+  describe("8. ERC-20 Token Contributions", function () {
+    it("Should allow configuration and contributions with ERC-20 tokens", async function () {
+      const MockToken = await ethers.getContractFactory("MockUSDC");
+      const usdc = await MockToken.deploy();
+      await usdc.waitForDeployment();
+
+      // Set accepted token
+      await crowdfunding.connect(owner).setAcceptedToken(await usdc.getAddress());
+      expect(await crowdfunding.isERC20()).to.be.true;
+
+      const pledgeAmount = ethers.parseEther("100");
+      await usdc.mint(contributor1.address, pledgeAmount);
+      await usdc.connect(contributor1).approve(await crowdfunding.getAddress(), pledgeAmount);
+
+      await crowdfunding.connect(contributor1).contributeToken(pledgeAmount);
+
+      expect(await crowdfunding.totalRaised()).to.equal(pledgeAmount);
+      expect(await crowdfunding.getContribution(contributor1.address)).to.equal(pledgeAmount);
+      expect(await usdc.balanceOf(await crowdfunding.getAddress())).to.equal(pledgeAmount);
+    });
+  });
 });

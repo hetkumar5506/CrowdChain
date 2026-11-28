@@ -2,12 +2,16 @@
 pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./CrowdChainBadge.sol";
 
 /// @title CrowdChain - Non-Custodial Crowdfunding Protocol
 /// @notice Autonomous single campaign crowdfunding vault on Ethereum Sepolia
 /// @dev Implements ReentrancyGuard and Checks-Effects-Interactions pattern for all asset transfers
 contract Crowdfunding is ReentrancyGuard {
+    using SafeERC20 for IERC20;
+
     // Custom Errors for gas optimization
     error OnlyOwner();
     error GoalMustBeGreaterThanZero();
@@ -49,6 +53,10 @@ contract Crowdfunding is ReentrancyGuard {
 
     mapping(address => uint256) public contributions;
     CrowdChainBadge public badgeContract;
+
+    // Optional ERC-20 Support (e.g. Sepolia USDC / DAI)
+    IERC20 public acceptedToken;
+    bool public isERC20;
 
     // Events
     event ContributionReceived(address indexed contributor, uint256 amount, uint256 totalRaised);
@@ -104,6 +112,33 @@ contract Crowdfunding is ReentrancyGuard {
         emit CampaignCreated(owner, title, goal, deadline);
     }
 
+    /// @notice Allows backer to contribute accepted ERC-20 tokens (e.g. USDC)
+    /// @param _amount Amount of tokens to deposit
+    function contributeToken(uint256 _amount) external nonReentrant {
+        if (!isERC20) revert MustSendETH();
+        if (block.timestamp >= deadline) revert CampaignEnded();
+        if (_amount == 0) revert MustSendETH();
+        if (withdrawn) revert AlreadyWithdrawn();
+
+        acceptedToken.safeTransferFrom(msg.sender, address(this), _amount);
+
+        contributions[msg.sender] += _amount;
+        totalRaised += _amount;
+
+        if (address(badgeContract) != address(0)) {
+            badgeContract.mintBadge(msg.sender, title);
+        }
+
+        emit ContributionReceived(msg.sender, _amount, totalRaised);
+    }
+
+    /// @notice Sets the accepted ERC-20 token address if campaign is denominated in tokens
+    /// @param _token Address of the ERC-20 contract
+    function setAcceptedToken(address _token) external onlyOwner {
+        if (totalRaised > 0) revert AlreadyWithdrawn();
+        acceptedToken = IERC20(_token);
+        isERC20 = _token != address(0);
+    }
     /// @notice Contributes ETH to the campaign vault
     function contribute() public payable nonReentrant {
         if (block.timestamp >= deadline) revert CampaignEnded();
