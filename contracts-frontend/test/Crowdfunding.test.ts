@@ -338,6 +338,11 @@ describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
       expect(await crowdfunding.totalRaised()).to.equal(pledgeAmount);
       expect(await crowdfunding.getContribution(contributor1.address)).to.equal(pledgeAmount);
       expect(await usdc.balanceOf(await crowdfunding.getAddress())).to.equal(pledgeAmount);
+
+      // Verify cannot change accepted token after contributions started
+      await expect(
+        crowdfunding.connect(owner).setAcceptedToken(ethers.ZeroAddress)
+      ).to.be.revertedWithCustomError(crowdfunding, "CannotChangeTokenAfterContributions");
     });
   });
 });

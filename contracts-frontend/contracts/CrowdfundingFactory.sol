@@ -7,6 +7,9 @@ import "./Crowdfunding.sol";
 /// @notice Autonomous factory contract enabling anyone to deploy and index new crowdfunding campaigns
 /// @dev Stores deployed campaigns and indexes them by creator
 contract CrowdfundingFactory {
+    error EmptyTitle();
+    error InvalidDuration();
+
     struct CampaignInfo {
         address campaignAddress;
         address creator;
@@ -41,6 +44,9 @@ contract CrowdfundingFactory {
         uint256 _goalInWei,
         uint256 _durationInDays
     ) external returns (address newCampaign) {
+        if (bytes(_title).length == 0) revert EmptyTitle();
+        if (_durationInDays == 0 || _durationInDays > 365) revert InvalidDuration();
+
         Crowdfunding campaign = new Crowdfunding(
             msg.sender,
             _title,
@@ -92,10 +98,21 @@ contract CrowdfundingFactory {
         return creatorCampaigns[_creator];
     }
 
+    /// @notice Returns paginated campaign info records (alias for getCampaignsPaginated)
+    /// @param _offset Starting index
+    /// @param _limit Maximum number of records to return
+    function getCampaigns(uint256 _offset, uint256 _limit) external view returns (CampaignInfo[] memory) {
+        return _getCampaignsPaginated(_offset, _limit);
+    }
+
     /// @notice Returns paginated campaign info records
     /// @param _offset Starting index
     /// @param _limit Maximum number of records to return
     function getCampaignsPaginated(uint256 _offset, uint256 _limit) external view returns (CampaignInfo[] memory) {
+        return _getCampaignsPaginated(_offset, _limit);
+    }
+
+    function _getCampaignsPaginated(uint256 _offset, uint256 _limit) internal view returns (CampaignInfo[] memory) {
         uint256 total = campaigns.length;
         if (_offset >= total) {
             return new CampaignInfo[](0);

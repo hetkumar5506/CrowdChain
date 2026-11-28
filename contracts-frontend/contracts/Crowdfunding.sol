@@ -31,6 +31,8 @@ contract Crowdfunding is ReentrancyGuard {
     error OnlyContributorsCanVote();
     error MilestoneVotingNotActive();
 
+    error CannotChangeTokenAfterContributions();
+
     struct Milestone {
         string title;
         uint256 percentage; // e.g. 3000 = 30.00% (basis points)
@@ -133,9 +135,10 @@ contract Crowdfunding is ReentrancyGuard {
     }
 
     /// @notice Sets the accepted ERC-20 token address if campaign is denominated in tokens
+    /// @dev Can only be configured before contributions begin to prevent stranding or confusing deposited assets
     /// @param _token Address of the ERC-20 contract
     function setAcceptedToken(address _token) external onlyOwner {
-        if (totalRaised > 0) revert AlreadyWithdrawn();
+        if (totalRaised > 0) revert CannotChangeTokenAfterContributions();
         acceptedToken = IERC20(_token);
         isERC20 = _token != address(0);
     }

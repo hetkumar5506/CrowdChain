@@ -43,6 +43,11 @@ describe("CrowdfundingFactory - Comprehensive Test Suite", function () {
     expect(all[0].goal).to.equal(GOAL);
     expect(all[0].durationDays).to.equal(DURATION_DAYS);
 
+    // Verify alias getCampaigns pagination
+    const paginated = await factory.getCampaigns(0, 10);
+    expect(paginated.length).to.equal(1);
+    expect(paginated[0].title).to.equal("Clean Ocean Initiative");
+
     // Verify creator owns the child contract
     const childContract = (await ethers.getContractAt(
       "Crowdfunding",
@@ -90,8 +95,22 @@ describe("CrowdfundingFactory - Comprehensive Test Suite", function () {
     expect(page3.length).to.equal(1);
     expect(page3[0].title).to.equal("Campaign 5");
 
-    const empty = await factory.getCampaignsPaginated(10, 2);
+    const empty = await factory.getCampaigns(10, 2);
     expect(empty.length).to.equal(0);
+  });
+
+  it("Should revert createCampaign with empty title or invalid duration", async function () {
+    await expect(
+      factory.createCampaign("", "Empty title description", GOAL, 30)
+    ).to.be.revertedWithCustomError(factory, "EmptyTitle");
+
+    await expect(
+      factory.createCampaign("Valid Title", "Description", GOAL, 0)
+    ).to.be.revertedWithCustomError(factory, "InvalidDuration");
+
+    await expect(
+      factory.createCampaign("Valid Title", "Description", GOAL, 366)
+    ).to.be.revertedWithCustomError(factory, "InvalidDuration");
   });
 
   it("Child campaign should function properly (accept contributions and track totals)", async function () {

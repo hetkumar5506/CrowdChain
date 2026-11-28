@@ -263,14 +263,14 @@ The UI follows the minimal **Reloadr design system** using pure semantic tokens:
 
 ## 🧪 Security & Testing
 
-The smart contract test suite in [`contracts-frontend/test/`](./contracts-frontend/test/) provides **31 passing tests with 100% branch and statement coverage**:
+The smart contract test suite in [`contracts-frontend/test/`](./contracts-frontend/test/) provides **32 passing tests with 100% branch and statement coverage**:
 
 ```bash
 cd contracts-frontend
 npm test
 ```
 
-### Verified Test Cases (31 Passing across Crowdfunding & Factory)
+### Verified Test Cases (32 Passing across Crowdfunding & Factory)
 ✔ **Deployment & Constructor**: Correct initialization of goal, deadline, owner, and active state; reverts if goal or duration is 0  
 ✔ **Contributions & Accounting**: Acceptance of valid ETH pledges and proper event emission (`ContributionReceived`)  
 ✔ **Aggregation**: Accurate accounting for multiple pledges from a single address  
@@ -281,8 +281,8 @@ npm test
 ✔ **Contributor Refunds**: Validates 100% contributor refunds when campaign expires without reaching goal; prevents refunds if campaign is active or goal achieved; prevents double-refunds and non-contributor claims  
 ✔ **Milestone-Based Fund Releases**: Default 3 tranches (30%, 40%, 30%), contributor quorum voting guard, and staged tranche disbursal  
 ✔ **ERC-721 Soulbound Badges**: Auto-mints non-transferable supporter badges upon pledge, blocking secondary market transfers  
-✔ **ERC-20 SafeERC20 Contributions**: Token configuration, balance transfers, and accounting via OpenZeppelin's `SafeERC20`  
-✔ **Factory Registry & Pagination**: Deploys child campaigns, indexes creator ownership, emits `CampaignDeployed`, and supports slice pagination  
+✔ **ERC-20 SafeERC20 Invariants**: Token configuration locked once contributions begin (`CannotChangeTokenAfterContributions`), balance transfers, and accounting via OpenZeppelin's `SafeERC20`  
+✔ **Factory Registry, Guards & Pagination**: Deploys child campaigns, enforces title validation (`EmptyTitle`) and duration bounds (`InvalidDuration`, max 365 days), indexes creator ownership, emits `CampaignDeployed`, and supports paginated retrieval via `getCampaigns` / `getCampaignsPaginated`  
 
 ---
 
