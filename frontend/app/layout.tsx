@@ -1,39 +1,43 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
-import { Providers } from "./providers";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-sans",
-  weight: "100 900",
-});
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-mono",
-  weight: "100 900",
+const display = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-display",
 });
 
 export const metadata: Metadata = {
   title: "CrowdChain | Decentralized Crowdfunding on Sepolia",
-  description: "A decentralized, transparent crowdfunding platform powered by Ethereum smart contracts and Sepolia testnet.",
-  keywords: ["Web3", "Ethereum", "Crowdfunding", "Solidity", "Sepolia", "Smart Contract", "HeroUI"],
+  description:
+    "A decentralized, transparent crowdfunding platform powered by Ethereum smart contracts on Sepolia testnet.",
 };
+
+const themeScript = `
+  (function() {
+    try {
+      var stored = localStorage.getItem('crowdchain.theme');
+      var isDark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    } catch (_) {}
+  })();
+`;
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-background text-foreground font-sans antialiased`}
-      >
-        <Providers>
-          {children}
-        </Providers>
-      </body>
+    <html lang="en" className={display.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
