@@ -15,14 +15,34 @@
   Featuring OpenZeppelin reentrancy-hardened smart contracts, contributor refunds, multi-RPC fallback telemetry, and a high-contrast, zero-bloat interface engineered with pure semantic CSS tokens and Space Grotesk typography.
 </p>
 
-[Deployed Contract (Sepolia Etherscan)](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code) • [Quick Start](#-quick-start) • [Architecture](#-system-architecture)
+[🚀 Live dApp Demo](https://crowd-chain-blond.vercel.app/) • [Verified Contract (Sepolia Etherscan)](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code) • [Quick Start](#-quick-start) • [Architecture](#-system-architecture)
 
 </div>
 
 ---
 
+## ⚡ Live Demo & Try It Yourself (30 Seconds)
+
+Experience CrowdChain in action directly in your browser:
+
+- **Live Production App:** [https://crowd-chain-blond.vercel.app/](https://crowd-chain-blond.vercel.app/)
+- **Verified Smart Contract (Sepolia):** [`0xa937f6380304455FA37189A090238d4B2E2CA128`](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code)
+- **Creator / Deployer Wallet:** `0x5893ddA3bEdB7fC7Eb0F0d65BFd488c60CA4F718`
+
+### Quick Testing Guide for Visitors:
+1. **Explore in Read-Only Mode**: Open the [Live App](https://crowd-chain-blond.vercel.app/) — telemetry streams live on-chain data even before connecting a wallet.
+2. **Connect Wallet**: Click **"Connect Wallet"** to pair MetaMask. The dApp will automatically prompt you to switch to Ethereum Sepolia if you are on another network.
+3. **Get Free Testnet ETH**: If you need gas or test funds, grab instant free Sepolia ETH from:
+   - [Google Cloud Web3 Faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia) (Instant, no cooldown)
+   - [Alchemy Sepolia Faucet](https://sepoliafaucet.com/)
+   - [Sepolia PoW Faucet](https://sepolia-faucet.pk910.de/)
+4. **Pledge & Verify**: Choose a quick preset (`+0.005`, `+0.01`, `+0.02`, or `Fill Goal`) and click **Contribute**. Once confirmed, click the floating toast notification to view your transaction receipt directly on **Sepolia Etherscan**!
+
+---
+
 ## 📖 Table of Contents
 
+- [Live Demo & Try It Yourself](#-live-demo--try-it-yourself-30-seconds)
 - [Overview & Purpose](#-overview--purpose)
 - [Core Principles](#-core-principles)
 - [Key Features](#-key-features)
