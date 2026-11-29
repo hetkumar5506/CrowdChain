@@ -179,9 +179,10 @@ body {
 
 .card-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 20px;
+  gap: 16px;
 }
 
 @media (max-width: 640px) {
@@ -199,8 +200,9 @@ body {
     padding: 16px;
   }
   .card-top {
-    flex-direction: column;
+    flex-direction: row;
     align-items: flex-start;
+    justify-content: space-between;
     gap: 12px;
   }
   .stat-strip {
@@ -233,25 +235,35 @@ body {
 .status-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted-foreground);
+  justify-content: center;
+  padding: 6px;
+  flex-shrink: 0;
 }
 
 .status-dot {
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--primary);
+  display: inline-block;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
 .status-dot.running {
-  box-shadow: 0 0 0 3px oklch(0.52 0.15 150 / 20%);
+  box-shadow: 0 0 0 3px oklch(0.52 0.15 150 / 25%);
+  animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.status-dot.goal-reached {
+  box-shadow: 0 0 0 3px oklch(0.55 0.21 27 / 25%);
 }
 
 .dark .status-dot.running {
-  box-shadow: 0 0 0 3px oklch(0.72 0.17 150 / 25%);
+  box-shadow: 0 0 0 3px oklch(0.72 0.17 150 / 30%);
+}
+
+.dark .status-dot.goal-reached {
+  box-shadow: 0 0 0 3px oklch(0.65 0.22 27 / 30%);
 }
 
 .stat-strip {

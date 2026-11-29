@@ -90,42 +90,36 @@ export function VaultCard({
     );
   }
 
+  const isLive = contractIsActive && !contractGoalReached && !contractWithdrawn;
+
   return (
     <section className="card">
       <div className="card-top">
-        <div>
+        <div style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
           <h2 className="card-title">{title || "Crowdfunding Vault"}</h2>
           <span className="card-sub">
             {description ? description : "Verified Ethereum Sepolia Escrow • Smart Contract Vault"}
           </span>
         </div>
 
-        <div className="status-indicator">
+        {/* Clean Status Dot: Green if Live (goal not reached), Red if Goal Reached / Concluded */}
+        <div
+          className="status-indicator"
+          title={
+            isLive
+              ? "Campaign is live and accepting contributions"
+              : "Campaign goal reached or concluded"
+          }
+          aria-label={isLive ? "Live campaign" : "Goal reached or concluded"}
+        >
           <span
-            className={`status-dot ${
-              contractWithdrawn
-                ? ""
-                : contractIsActive
-                ? "running"
-                : ""
-            }`}
+            className={`status-dot ${isLive ? "running" : "goal-reached"}`}
             style={{
-              background: contractWithdrawn
-                ? "var(--muted-foreground)"
-                : contractIsActive
+              background: isLive
                 ? "var(--primary)"
-                : "var(--warning)",
+                : "var(--destructive, #ef4444)",
             }}
           />
-          <span>
-            {contractWithdrawn
-              ? "Completed & Disbursed"
-              : contractIsActive
-              ? "Active Campaign"
-              : contractGoalReached
-              ? "Goal Reached"
-              : "Concluded"}
-          </span>
         </div>
       </div>
 
