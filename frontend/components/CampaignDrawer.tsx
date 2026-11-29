@@ -16,7 +16,8 @@ interface CampaignDrawerProps {
 
 /**
  * @notice Side drawer for browsing and switching between crowdfunding campaigns.
- * Replaces sprawling horizontal chip rows with a compact, accessible slide-over pane.
+ * Fully responsive slide-over sheet styled with semantic design tokens,
+ * full-width on mobile and comfortable 420px max-width on tablets/desktops.
  */
 export function CampaignDrawer({
   isOpen,
@@ -63,8 +64,9 @@ export function CampaignDrawer({
             style={{
               position: "absolute",
               inset: 0,
-              backgroundColor: "oklch(0 0 0 / 60%)",
-              backdropFilter: "blur(4px)",
+              backgroundColor: "oklch(0 0 0 / 65%)",
+              backdropFilter: "blur(6px)",
+              WebkitBackdropFilter: "blur(6px)",
             }}
           />
 
@@ -74,31 +76,10 @@ export function CampaignDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            style={{
-              position: "absolute",
-              top: 0,
-              right: 0,
-              bottom: 0,
-              width: "100%",
-              maxWidth: 420,
-              backgroundColor: "var(--card)",
-              borderLeft: "1px solid var(--border)",
-              boxShadow: "-8px 0 28px oklch(0 0 0 / 30%)",
-              display: "flex",
-              flexDirection: "column",
-              zIndex: 91,
-            }}
+            className="campaign-drawer-aside"
           >
             {/* Header */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "20px 22px",
-                borderBottom: "1px solid var(--border)",
-              }}
-            >
+            <div className="campaign-drawer-header">
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <h3
@@ -140,28 +121,19 @@ export function CampaignDrawer({
                 type="button"
                 onClick={onClose}
                 className="toast-close-btn"
-                style={{ width: 32, height: 32 }}
+                style={{ width: 34, height: 34 }}
                 aria-label="Close drawer"
               >
-                <X size={16} />
+                <X size={18} />
               </button>
             </div>
 
             {/* Campaign List */}
-            <div
-              style={{
-                flex: 1,
-                overflowY: "auto",
-                padding: "16px 20px",
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-              }}
-            >
+            <div className="campaign-drawer-body">
               {campaigns.length === 0 ? (
                 <div
                   style={{
-                    padding: "32px 16px",
+                    padding: "48px 16px",
                     textAlign: "center",
                     color: "var(--muted-foreground)",
                     fontSize: 13,
@@ -181,18 +153,7 @@ export function CampaignDrawer({
                         onSelect(c.campaignAddress);
                         onClose();
                       }}
-                      style={{
-                        padding: "14px 16px",
-                        borderRadius: "var(--radius)",
-                        border: isSelected
-                          ? "1px solid var(--primary)"
-                          : "1px solid var(--border)",
-                        background: isSelected
-                          ? "oklch(var(--primary-lch) / 8%)"
-                          : "var(--card-subtle, oklch(var(--card-lch) / 40%))",
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
-                      }}
+                      className={`campaign-drawer-item ${isSelected ? "selected" : ""}`}
                     >
                       <div
                         style={{
@@ -238,7 +199,7 @@ export function CampaignDrawer({
                             fontSize: 12,
                             color: "var(--muted-foreground)",
                             margin: "0 0 10px 0",
-                            lineHeight: 1.4,
+                            lineHeight: 1.45,
                             overflow: "hidden",
                             display: "-webkit-box",
                             WebkitLineClamp: 2,
@@ -277,13 +238,7 @@ export function CampaignDrawer({
             </div>
 
             {/* Footer Action */}
-            <div
-              style={{
-                padding: "16px 20px",
-                borderTop: "1px solid var(--border)",
-                background: "var(--card)",
-              }}
-            >
+            <div className="campaign-drawer-footer">
               <button
                 type="button"
                 onClick={() => {
@@ -293,7 +248,7 @@ export function CampaignDrawer({
                 className="primary-btn"
                 style={{
                   width: "100%",
-                  height: 40,
+                  height: 42,
                   fontSize: 13,
                   display: "flex",
                   alignItems: "center",
