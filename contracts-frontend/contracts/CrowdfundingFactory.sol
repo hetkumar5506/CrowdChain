@@ -83,17 +83,20 @@ contract CrowdfundingFactory {
     }
 
     /// @notice Returns the total count of deployed campaigns
+    /// @return Total number of campaigns deployed through this factory
     function getCampaignCount() external view returns (uint256) {
         return campaigns.length;
     }
 
     /// @notice Returns all deployed campaign records
+    /// @return Array of CampaignInfo structs for all deployed campaigns
     function getAllCampaigns() external view returns (CampaignInfo[] memory) {
         return campaigns;
     }
 
     /// @notice Returns campaign addresses deployed by a specific creator
     /// @param _creator Address of the creator
+    /// @return Array of deployed campaign addresses for the given creator
     function getCampaignsByCreator(address _creator) external view returns (address[] memory) {
         return creatorCampaigns[_creator];
     }
@@ -101,6 +104,7 @@ contract CrowdfundingFactory {
     /// @notice Returns paginated campaign info records (alias for getCampaignsPaginated)
     /// @param _offset Starting index
     /// @param _limit Maximum number of records to return
+    /// @return Paginated slice of CampaignInfo records
     function getCampaigns(uint256 _offset, uint256 _limit) external view returns (CampaignInfo[] memory) {
         return _getCampaignsPaginated(_offset, _limit);
     }
@@ -108,10 +112,15 @@ contract CrowdfundingFactory {
     /// @notice Returns paginated campaign info records
     /// @param _offset Starting index
     /// @param _limit Maximum number of records to return
+    /// @return Paginated slice of CampaignInfo records
     function getCampaignsPaginated(uint256 _offset, uint256 _limit) external view returns (CampaignInfo[] memory) {
         return _getCampaignsPaginated(_offset, _limit);
     }
 
+    /// @dev Internal helper for paginated campaign queries
+    /// @param _offset Starting index
+    /// @param _limit Maximum number of records to return
+    /// @return Resulting slice of CampaignInfo structs
     function _getCampaignsPaginated(uint256 _offset, uint256 _limit) internal view returns (CampaignInfo[] memory) {
         uint256 total = campaigns.length;
         if (_offset >= total) {

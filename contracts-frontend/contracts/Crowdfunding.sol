@@ -226,6 +226,7 @@ contract Crowdfunding is ReentrancyGuard {
     }
 
     /// @notice Returns all milestones defined for this campaign
+    /// @return Array of Milestone structs detailing title, basis points percentage, disbursement status, and approval count
     function getMilestones() external view returns (Milestone[] memory) {
         return milestones;
     }
@@ -250,6 +251,7 @@ contract Crowdfunding is ReentrancyGuard {
 
     /// @notice Returns total ETH contributed by a given address
     /// @param _contributor Address of the backer
+    /// @return Amount of wei pledged by the contributor
     function getContribution(address _contributor) external view returns (uint256) {
         return contributions[_contributor];
     }
@@ -275,16 +277,19 @@ contract Crowdfunding is ReentrancyGuard {
     }
 
     /// @notice Returns remaining seconds until deadline or 0 if expired
+    /// @return Seconds remaining until campaign deadline
     function getTimeLeft() external view returns (uint256) {
         if (block.timestamp >= deadline) return 0;
         return deadline - block.timestamp;
     }
 
     /// @notice Checks if refund is currently open for contributors
+    /// @return True if campaign expired without reaching funding threshold
     function isRefundOpen() external view returns (bool) {
         return block.timestamp >= deadline && totalRaised < goal;
     }
 
+    /// @notice Fallback receive function to route direct ETH transfers to contribute()
     receive() external payable {
         contribute();
     }
