@@ -27,7 +27,6 @@ contract Crowdfunding is ReentrancyGuard {
     error MilestoneNotFound();
     error MilestoneAlreadyApproved();
     error MilestoneAlreadyDisbursed();
-    error InvalidMilestonePercentages();
     error OnlyContributorsCanVote();
     error MilestoneVotingNotActive();
     error MilestoneNotApproved();

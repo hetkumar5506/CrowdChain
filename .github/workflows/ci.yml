@@ -35,7 +35,7 @@ jobs:
       - name: Compile Contracts
         run: npx hardhat compile
 
-      - name: Run Hardhat Test Suite (32 tests)
+      - name: Run Hardhat Test Suite (34 tests)
         run: npm test
 
   frontend-ci:

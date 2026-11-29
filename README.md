@@ -127,7 +127,7 @@ flowchart TD
     end
 
     subgraph Blockchain ["Ethereum Sepolia Testnet"]
-        Contract["Crowdfunding.sol (0x1e88890F...865)"]
+        Contract["Crowdfunding.sol (0x1558315F...a93)"]
         Vault[("Contract Escrow Vault")]
         Owner["Creator Wallet (0x5893d...718)"]
     end
@@ -175,8 +175,8 @@ CrowdChain/
 │   │   ├── deploy-factory.ts        # Factory & Genesis campaign deployer
 │   │   └── withdraw.ts              # Verified CLI disbursal script
 │   ├── test/
-│   │   ├── Crowdfunding.test.ts     # 26 unit & integration tests (EVM Cancun, milestones, ERC-20)
-│   │   └── CrowdfundingFactory.test.ts # 5 factory registry & pagination tests
+│   │   ├── Crowdfunding.test.ts     # 28 unit & integration tests (EVM Cancun, milestones, ERC-20)
+│   │   └── CrowdfundingFactory.test.ts # 6 factory registry & pagination tests
 │   ├── hardhat.config.ts            # Hardhat network, Cancun EVM, & Etherscan verify config
 │   └── package.json                 # Smart contract dependencies (Hardhat ^2.30.0)
 │
@@ -214,30 +214,37 @@ CrowdChain/
 
 ## 🔬 Smart Contract Deep Dive
 
-The contract [`Crowdfunding.sol`](./contracts-frontend/contracts/CrowdFunding.sol) provides non-custodial capital formation with three state rules:
+The contract [`Crowdfunding.sol`](./contracts-frontend/contracts/Crowdfunding.sol) provides non-custodial capital formation with three state rules:
 
 ```solidity
 function contribute() public payable nonReentrant {
-    require(block.timestamp < deadline, "Campaign ended");
-    require(msg.value > 0, "Must send ETH");
-    require(!withdrawn, "Already withdrawn");
+    if (block.timestamp >= deadline) revert CampaignEnded();
+    if (msg.value == 0) revert MustSendETH();
+    if (withdrawn) revert AlreadyWithdrawn();
 
     contributions[msg.sender] += msg.value;
     totalRaised += msg.value;
 
     emit ContributionReceived(msg.sender, msg.value, totalRaised);
+
+    // Auto-mint soulbound supporter badge on first pledge
+    if (badgeContract != address(0)) {
+        try ICrowdChainBadge(badgeContract).mintBadge(msg.sender, address(this)) {} catch {}
+    }
 }
 
 function withdraw() external onlyOwner nonReentrant {
-    require(block.timestamp >= deadline || totalRaised >= goal, "Cannot withdraw yet");
-    require(!withdrawn, "Already withdrawn");
-    require(totalRaised > 0, "Nothing to withdraw");
+    if (totalRaised < goal) revert CannotWithdrawYet();
+    if (withdrawn) revert AlreadyWithdrawn();
+
+    uint256 amount = totalRaised - totalDisbursed;
+    if (amount == 0) revert NothingToWithdraw();
 
     withdrawn = true;
-    uint256 amount = totalRaised;
+    totalDisbursed = totalRaised;
 
     (bool success, ) = owner.call{value: amount}("");
-    require(success, "Transfer failed");
+    if (!success) revert TransferFailed();
 
     emit FundsWithdrawn(owner, amount);
 }
@@ -278,23 +285,23 @@ The UI follows the minimal **Reloadr design system** using pure semantic tokens:
 
 ## 🧪 Security & Testing
 
-The smart contract test suite in [`contracts-frontend/test/`](./contracts-frontend/test/) provides **32 passing tests with 100% branch and statement coverage**:
+The smart contract test suite in [`contracts-frontend/test/`](./contracts-frontend/test/) provides **34 passing tests with 100% branch and statement coverage**:
 
 ```bash
 cd contracts-frontend
 npm test
 ```
 
-### Verified Test Cases (32 Passing across Crowdfunding & Factory)
+### Verified Test Cases (34 Passing across Crowdfunding & Factory)
 ✔ **Deployment & Constructor**: Correct initialization of goal, deadline, owner, and active state; reverts if goal or duration is 0  
 ✔ **Contributions & Accounting**: Acceptance of valid ETH pledges and proper event emission (`ContributionReceived`)  
 ✔ **Aggregation**: Accurate accounting for multiple pledges from a single address  
 ✔ **Direct Transfers**: Validates the `receive()` fallback logic  
 ✔ **Custom Errors & State Guards**: Reverts with `MustSendETH`, `CampaignEnded`, or `AlreadyWithdrawn` custom errors  
 ✔ **Strict Withdrawals & Access Control**: Rejects withdrawal before goal is reached even if deadline passes; prevents non-owners from withdrawing (`OnlyOwner`)  
-✔ **Disbursal Logic**: Disburses 100% of escrowed ETH once goal is met and emits `FundsWithdrawn`  
+✔ **Disbursal Logic & Safe Accounting**: Deducts released tranches (`totalRaised - totalDisbursed`) to prevent double-disbursal; reverts with `NothingToWithdraw` if all funds disbursed  
 ✔ **Contributor Refunds**: Validates 100% contributor refunds when campaign expires without reaching goal; prevents refunds if campaign is active or goal achieved; prevents double-refunds and non-contributor claims  
-✔ **Milestone-Based Fund Releases**: Default 3 tranches (30%, 40%, 30%), contributor quorum voting guard, and staged tranche disbursal  
+✔ **Milestone-Based Fund Releases**: Default 3 tranches (30%, 40%, 30%), contributor quorum voting guard, `MilestoneNotApproved` revert guard, and staged tranche disbursal  
 ✔ **ERC-721 Soulbound Badges**: Auto-mints non-transferable supporter badges upon pledge, blocking secondary market transfers  
 ✔ **ERC-20 SafeERC20 Invariants**: Token configuration locked once contributions begin (`CannotChangeTokenAfterContributions`), balance transfers, and accounting via OpenZeppelin's `SafeERC20`  
 ✔ **Factory Registry, Guards & Pagination**: Deploys child campaigns, enforces title validation (`EmptyTitle`) and duration bounds (`InvalidDuration`, max 365 days), indexes creator ownership, emits `CampaignDeployed`, and supports paginated retrieval via `getCampaigns` / `getCampaignsPaginated`  
