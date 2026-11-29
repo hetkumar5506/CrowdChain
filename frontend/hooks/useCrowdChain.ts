@@ -416,20 +416,54 @@ export function useCrowdChain() {
     description: string,
     goalEth: string,
     durationDays: number
-  ) => {
-    if (!signer || !account) {
-      await connectWallet();
-      return;
+  ): Promise<boolean> => {
+    let currentSigner = signer;
+    let currentAccount = account;
+
+    if (!currentSigner || !currentAccount) {
+      if (typeof window === "undefined" || !window.ethereum) {
+        toast.error("Please install MetaMask to create a campaign.", {
+          title: "Wallet Not Found",
+        });
+        return false;
+      }
+
+      try {
+        const browserProvider = new ethers.BrowserProvider(window.ethereum);
+        await browserProvider.send("eth_requestAccounts", []);
+        const onCorrectNetwork = await checkNetwork(browserProvider);
+
+        if (!onCorrectNetwork) {
+          await switchNetwork();
+        }
+
+        currentSigner = await browserProvider.getSigner();
+        currentAccount = await currentSigner.getAddress();
+
+        setSigner(currentSigner);
+        setAccount(currentAccount);
+
+        toast.success(`Connected as ${currentAccount.slice(0, 6)}...${currentAccount.slice(-4)}`, {
+          title: "Wallet Connected",
+        });
+      } catch (connErr: any) {
+        console.error("Connection failed before campaign creation:", connErr);
+        toast.error("Please connect and authorize your wallet in MetaMask to create a campaign.", {
+          title: "Wallet Authorization Required",
+        });
+        return false;
+      }
     }
+
     if (!FACTORY_ADDRESS) {
       toast.error("Factory contract address not configured.", { title: "Error" });
-      return;
+      return false;
     }
 
     const parsedGoal = parseFloat(goalEth);
     if (isNaN(parsedGoal) || parsedGoal <= 0) {
       toast.error("Funding goal must be greater than 0 ETH.", { title: "Invalid Goal" });
-      return;
+      return false;
     }
 
     setTxLoading(true);
@@ -438,7 +472,7 @@ export function useCrowdChain() {
     });
 
     try {
-      const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, signer);
+      const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, currentSigner);
       const tx = await factory.createCampaign(
         title,
         description,
@@ -468,11 +502,13 @@ export function useCrowdChain() {
 
       // Reload campaigns and switch to new one
       await loadFactoryCampaigns();
+      return true;
     } catch (err: unknown) {
       console.error(err);
       toast.dismiss(loadingId);
       const parsed = parseContractError(err);
       toast.error(parsed.message, { title: parsed.title });
+      return false;
     } finally {
       setTxLoading(false);
     }

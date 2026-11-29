@@ -7,8 +7,10 @@ import { X, Add } from "reicon-react";
 interface CreateCampaignModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (title: string, description: string, goalEth: string, durationDays: number) => Promise<void>;
+  onCreate: (title: string, description: string, goalEth: string, durationDays: number) => Promise<boolean>;
   txLoading: boolean;
+  account?: string;
+  connectWallet?: () => void;
 }
 
 export function CreateCampaignModal({
@@ -16,6 +18,8 @@ export function CreateCampaignModal({
   onClose,
   onCreate,
   txLoading,
+  account,
+  connectWallet,
 }: CreateCampaignModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -27,8 +31,14 @@ export function CreateCampaignModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !goal) return;
-    await onCreate(title.trim(), description.trim(), goal, durationDays);
-    onClose();
+    const success = await onCreate(title.trim(), description.trim(), goal, durationDays);
+    if (success) {
+      setTitle("");
+      setDescription("");
+      setGoal("0.05");
+      setDurationDays(30);
+      onClose();
+    }
   };
 
   return (
@@ -81,6 +91,58 @@ export function CreateCampaignModal({
               <X size={15} />
             </button>
           </div>
+
+          {/* Wallet connection banner if not connected */}
+          {!account && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                padding: "10px 14px",
+                borderRadius: "var(--radius)",
+                background: "oklch(var(--primary-lch) / 10%)",
+                border: "1px solid oklch(var(--primary-lch) / 25%)",
+                marginBottom: 14,
+                fontSize: 12,
+              }}
+            >
+              <span style={{ color: "var(--foreground)" }}>
+                Connect MetaMask to deploy from your wallet address
+              </span>
+              {connectWallet && (
+                <button
+                  type="button"
+                  onClick={connectWallet}
+                  className="primary-btn"
+                  style={{ height: 28, padding: "0 10px", fontSize: 11, flexShrink: 0 }}
+                >
+                  Connect
+                </button>
+              )}
+            </div>
+          )}
+
+          {account && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 12px",
+                borderRadius: "var(--radius)",
+                background: "var(--card-subtle, oklch(var(--card-lch) / 50%))",
+                border: "1px solid var(--border)",
+                marginBottom: 14,
+                fontSize: 11,
+                color: "var(--muted-foreground)",
+              }}
+            >
+              <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "var(--success, #10b981)" }} />
+              <span>Deploying from: <strong style={{ color: "var(--foreground)", fontFamily: "monospace" }}>{account.slice(0, 6)}...{account.slice(-4)}</strong></span>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div>

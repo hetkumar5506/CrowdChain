@@ -261,6 +261,8 @@ export default function Home() {
         onClose={() => setIsCreateModalOpen(false)}
         onCreate={handleCreateCampaign}
         txLoading={txLoading}
+        account={account}
+        connectWallet={connectWallet}
       />
     </div>
   );
