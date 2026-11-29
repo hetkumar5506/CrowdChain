@@ -4,8 +4,7 @@ pragma solidity ^0.8.24;
 import "./Crowdfunding.sol";
 
 /// @title CrowdfundingFactory
-/// @notice Autonomous factory contract enabling anyone to deploy and index new crowdfunding campaigns
-/// @dev Stores deployed campaigns and indexes them by creator
+/// @notice Factory registry enabling creators to deploy, index, and query independent crowdfunding vaults.
 contract CrowdfundingFactory {
     error EmptyTitle();
     error InvalidDuration();
@@ -20,7 +19,10 @@ contract CrowdfundingFactory {
         uint256 createdAt;
     }
 
+    /// @notice Ordered list of all deployed campaigns
     CampaignInfo[] public campaigns;
+
+    /// @notice Index of campaign contract addresses created by each wallet
     mapping(address => address[]) public creatorCampaigns;
 
     event CampaignDeployed(
@@ -32,18 +34,19 @@ contract CrowdfundingFactory {
         uint256 createdAt
     );
 
-    /// @notice Deploys a new Crowdfunding campaign instance
-    /// @param _title Title of the campaign
-    /// @param _description Purpose and summary of the campaign
+    /// @notice Deploys a new Crowdfunding campaign vault and catalogs it in the factory registry
+    /// @param _title Title of the campaign (must not be empty)
+    /// @param _description Campaign roadmap and mission statement
     /// @param _goalInWei Funding target in wei
-    /// @param _durationInDays Number of days the campaign will accept pledges
-    /// @return newCampaign Address of the newly deployed Crowdfunding contract
+    /// @param _durationInDays Number of days the campaign will accept pledges (max 365)
+    /// @return newCampaign Address of the deployed Crowdfunding contract
     function createCampaign(
         string memory _title,
         string memory _description,
         uint256 _goalInWei,
         uint256 _durationInDays
     ) external returns (address newCampaign) {
+        // Enforce practical bounds to prevent locked escrow or empty records
         if (bytes(_title).length == 0) revert EmptyTitle();
         if (_durationInDays == 0 || _durationInDays > 365) revert InvalidDuration();
 
@@ -110,6 +113,7 @@ contract CrowdfundingFactory {
     }
 
     /// @notice Returns paginated campaign info records
+    /// @dev Bounded memory allocation prevents RPC gas-out when querying large campaign volumes
     /// @param _offset Starting index
     /// @param _limit Maximum number of records to return
     /// @return Paginated slice of CampaignInfo records

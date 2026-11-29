@@ -1,12 +1,16 @@
 import { ethers } from "hardhat";
 
+/**
+ * @notice CLI script for campaign creators to trigger fund withdrawals on Sepolia.
+ * @dev Verifies that the caller matches contract owner and that funding conditions are met.
+ */
 async function main() {
-  const contractAddress = "0x1e88890FF933F3193087C54E2d536111768bE865";
+  const contractAddress = process.env.CONTRACT_ADDRESS || "0x1e88890FF933F3193087C54E2d536111768bE865";
   const [signer] = await ethers.getSigners();
   const signerAddress = await signer.getAddress();
   
   console.log("-----------------------------------------");
-  console.log("Interacting with:", contractAddress);
+  console.log("Interacting with vault contract:", contractAddress);
   console.log("Caller/Signer:", signerAddress);
 
   const Crowdfunding = await ethers.getContractFactory("Crowdfunding");

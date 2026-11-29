@@ -4,16 +4,22 @@ pragma solidity ^0.8.24;
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 
 /// @title CrowdChainBadge
-/// @notice Non-transferable (Soulbound) ERC-721 badge awarded to verified campaign contributors
+/// @notice Non-transferable (Soulbound) ERC-721 badge awarded to verified campaign contributors.
+/// @dev Mints non-transferable NFTs by restricting _update() to minting and burning only.
 contract CrowdChainBadge is ERC721 {
     error SoulboundNonTransferable();
     error OnlyCampaignVaultCanMint();
 
+    /// @notice Authorized crowdfunding vault contract
     address public immutable campaignVault;
-    uint256 public nextTokenId;
-    string private _baseTokenURI;
 
+    /// @notice Auto-incrementing token identifier counter
+    uint256 public nextTokenId;
+
+    /// @notice Tracks assigned badge token IDs per backer address
     mapping(address => uint256) public backerTokenId;
+
+    /// @notice Prevents duplicate badge minting to the same backer
     mapping(address => bool) public hasBadge;
 
     event BadgeMinted(address indexed backer, uint256 indexed tokenId, string campaignTitle);
@@ -31,9 +37,11 @@ contract CrowdChainBadge is ERC721 {
         campaignVault = _vault;
     }
 
-    /// @notice Mints a supporter badge to the contributor
-    /// @param _to Address of the contributor
-    /// @param _campaignTitle Name of the campaign backed
+    /// @notice Mints a supporter badge to the contributor upon their first pledge
+    /// @dev Sets hasBadge and backerTokenId BEFORE _safeMint to eliminate reentrancy risks
+    /// @param _to Recipient contributor wallet address
+    /// @param _campaignTitle Name of the campaign supported
+    /// @return tokenId The unique minted token ID
     function mintBadge(address _to, string calldata _campaignTitle) external onlyVault returns (uint256) {
         if (hasBadge[_to]) {
             return backerTokenId[_to];
@@ -49,14 +57,14 @@ contract CrowdChainBadge is ERC721 {
         return tokenId;
     }
 
-    /// @dev Overrides transfer to make badge Soulbound (non-transferable proof of backing)
+    /// @dev Restricts ERC-721 transfers to make the badge Soulbound
+    /// Allows creation (from == address(0)) and burning (to == address(0)), but blocks peer-to-peer transfers
     function _update(
         address to,
         uint256 tokenId,
         address auth
     ) internal override returns (address) {
         address from = _ownerOf(tokenId);
-        // Allow minting (from == 0) and burning (to == 0), but prevent user-to-user transfers
         if (from != address(0) && to != address(0)) {
             revert SoulboundNonTransferable();
         }

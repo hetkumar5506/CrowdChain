@@ -6,13 +6,13 @@ import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./CrowdChainBadge.sol";
 
-/// @title CrowdChain - Non-Custodial Crowdfunding Protocol
-/// @notice Autonomous single campaign crowdfunding vault on Ethereum Sepolia
-/// @dev Implements ReentrancyGuard and Checks-Effects-Interactions pattern for all asset transfers
+/// @title Crowdfunding - Non-Custodial Campaign Vault
+/// @notice Autonomous escrow vault with milestone tranches, backer voting, and refund guarantees.
+/// @dev Implements OpenZeppelin ReentrancyGuard and Checks-Effects-Interactions for all value transfers.
 contract Crowdfunding is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    // Custom Errors for gas optimization
+    // Custom errors for clarity and gas efficiency
     error OnlyOwner();
     error GoalMustBeGreaterThanZero();
     error DurationMustBeGreaterThanZero();
@@ -30,34 +30,55 @@ contract Crowdfunding is ReentrancyGuard {
     error InvalidMilestonePercentages();
     error OnlyContributorsCanVote();
     error MilestoneVotingNotActive();
-
     error CannotChangeTokenAfterContributions();
 
     struct Milestone {
         string title;
-        uint256 percentage; // e.g. 3000 = 30.00% (basis points)
+        uint256 percentage; // Basis points (e.g., 3000 = 30.00%)
         bool disbursed;
         uint256 approvals;
     }
 
+    /// @notice Campaign title
     string public title;
+
+    /// @notice Campaign description and mission
     string public description;
 
+    /// @notice Creator wallet authorized for disbursements
     address public immutable owner;
-    uint256 public immutable goal;      // in wei
-    uint256 public immutable deadline;  // unix timestamp
+
+    /// @notice Funding target in wei
+    uint256 public immutable goal;
+
+    /// @notice Unix timestamp after which no further pledges are accepted
+    uint256 public immutable deadline;
+
+    /// @notice Aggregate funds deposited (in wei or token units)
     uint256 public totalRaised;
+
+    /// @notice Total amount released across all completed milestones
     uint256 public totalDisbursed;
+
+    /// @notice Set to true once the vault is fully settled
     bool public withdrawn;
 
+    /// @notice Staged fund release tranches
     Milestone[] public milestones;
+
+    /// @notice Tracks contributor approvals per milestone tranche (milestoneIndex => backer => approved)
     mapping(uint256 => mapping(address => bool)) public milestoneApprovals;
 
+    /// @notice Individual contributor balances
     mapping(address => uint256) public contributions;
+
+    /// @notice Soulbound ERC-721 badge contract awarded to verified backers
     CrowdChainBadge public badgeContract;
 
-    // Optional ERC-20 Support (e.g. Sepolia USDC / DAI)
+    /// @notice Accepted ERC-20 token contract (address(0) if native ETH)
     IERC20 public acceptedToken;
+
+    /// @notice Flag indicating whether this campaign accepts ERC-20 tokens instead of native ETH
     bool public isERC20;
 
     // Events
@@ -73,12 +94,12 @@ contract Crowdfunding is ReentrancyGuard {
         _;
     }
 
-    /// @notice Initializes the crowdfunding campaign parameters
-    /// @param _creator Address of the campaign creator who receives disbursed funds
-    /// @param _title Title of the campaign
-    /// @param _description Description of the campaign
-    /// @param _goalInWei Target funding threshold in wei
-    /// @param _durationInDays Duration of the funding window in days
+    /// @notice Deploys a new crowdfunding vault
+    /// @param _creator Address authorized to receive disbursements (defaults to msg.sender if address(0))
+    /// @param _title Display title of the campaign
+    /// @param _description Campaign mission and roadmap summary
+    /// @param _goalInWei Minimum target funding required for creator withdrawal
+    /// @param _durationInDays Length of the funding period in days
     constructor(
         address _creator,
         string memory _title,
@@ -96,15 +117,12 @@ contract Crowdfunding is ReentrancyGuard {
         deadline = block.timestamp + (_durationInDays * 1 days);
         withdrawn = false;
 
-        // Initialize default 3-tranche milestone protection:
-        // Tranche 1: 30% Kickoff & Foundation
-        // Tranche 2: 40% Prototype & Beta
-        // Tranche 3: 30% Delivery & Final Launch
+        // Default 3-stage release tranches: 30% kickoff, 40% prototype, 30% delivery
         milestones.push(Milestone("Kickoff & Initial Setup", 3000, false, 0));
         milestones.push(Milestone("Core Prototype & Testnet", 4000, false, 0));
         milestones.push(Milestone("Final Delivery & Launch", 3000, false, 0));
 
-        // Deploy Soulbound Supporter Badge for this campaign
+        // Deploy non-transferable supporter badge for this campaign
         badgeContract = new CrowdChainBadge(
             string(abi.encodePacked("CrowdChain Backer: ", title)),
             "CCBADGE",
@@ -114,8 +132,8 @@ contract Crowdfunding is ReentrancyGuard {
         emit CampaignCreated(owner, title, goal, deadline);
     }
 
-    /// @notice Allows backer to contribute accepted ERC-20 tokens (e.g. USDC)
-    /// @param _amount Amount of tokens to deposit
+    /// @notice Accepts ERC-20 token contributions (e.g. USDC/DAI) when enabled
+    /// @param _amount Amount of tokens to transfer from sender
     function contributeToken(uint256 _amount) external nonReentrant {
         if (!isERC20) revert MustSendETH();
         if (block.timestamp >= deadline) revert CampaignEnded();
@@ -127,6 +145,7 @@ contract Crowdfunding is ReentrancyGuard {
         contributions[msg.sender] += _amount;
         totalRaised += _amount;
 
+        // Mint Soulbound supporter badge on first contribution
         if (address(badgeContract) != address(0)) {
             badgeContract.mintBadge(msg.sender, title);
         }
@@ -134,15 +153,16 @@ contract Crowdfunding is ReentrancyGuard {
         emit ContributionReceived(msg.sender, _amount, totalRaised);
     }
 
-    /// @notice Sets the accepted ERC-20 token address if campaign is denominated in tokens
-    /// @dev Can only be configured before contributions begin to prevent stranding or confusing deposited assets
-    /// @param _token Address of the ERC-20 contract
+    /// @notice Configures accepted ERC-20 token for stablecoin campaigns
+    /// @dev Locked once contributions begin to prevent token swapping or stranding assets
+    /// @param _token Address of the ERC-20 token contract
     function setAcceptedToken(address _token) external onlyOwner {
         if (totalRaised > 0) revert CannotChangeTokenAfterContributions();
         acceptedToken = IERC20(_token);
         isERC20 = _token != address(0);
     }
-    /// @notice Contributes ETH to the campaign vault
+
+    /// @notice Pledges native ETH to the campaign vault
     function contribute() public payable nonReentrant {
         if (block.timestamp >= deadline) revert CampaignEnded();
         if (msg.value == 0) revert MustSendETH();
@@ -151,7 +171,7 @@ contract Crowdfunding is ReentrancyGuard {
         contributions[msg.sender] += msg.value;
         totalRaised += msg.value;
 
-        // Auto-mint on-chain Soulbound supporter badge if contributor does not have one yet
+        // Mint Soulbound supporter badge on first contribution
         if (address(badgeContract) != address(0)) {
             badgeContract.mintBadge(msg.sender, title);
         }
@@ -159,13 +179,14 @@ contract Crowdfunding is ReentrancyGuard {
         emit ContributionReceived(msg.sender, msg.value, totalRaised);
     }
 
-    /// @notice Allows the campaign owner to disburse funds once target is reached
-    /// @dev Strict all-or-nothing requirement: totalRaised must meet or exceed goal
+    /// @notice Disburses entire vault balance in one lump sum if goal is reached
+    /// @dev Enforces checks-effects-interactions: sets withdrawn flag before calling owner
     function withdraw() external onlyOwner nonReentrant {
         if (totalRaised < goal) revert CannotWithdrawYet();
         if (withdrawn) revert AlreadyWithdrawn();
         if (totalRaised == 0) revert NothingToWithdraw();
 
+        // Effect before interaction
         withdrawn = true;
         uint256 amount = totalRaised;
 
@@ -175,8 +196,8 @@ contract Crowdfunding is ReentrancyGuard {
         emit FundsWithdrawn(owner, amount);
     }
 
-    /// @notice Contributors vote to approve a specific milestone tranche
-    /// @param _index Index of the milestone (0, 1, or 2)
+    /// @notice Allows verified contributors to vote in favor of releasing a milestone tranche
+    /// @param _index Index of the target milestone (0, 1, or 2)
     function approveMilestone(uint256 _index) external {
         if (_index >= milestones.length) revert MilestoneNotFound();
         if (totalRaised < goal) revert MilestoneVotingNotActive();
@@ -192,9 +213,8 @@ contract Crowdfunding is ReentrancyGuard {
         emit MilestoneApproved(_index, msg.sender, m.approvals);
     }
 
-    /// @notice Disburses the specific milestone tranche to the campaign creator
-    /// @dev Can be called once the milestone has at least 1 contributor approval or if full goal is reached
-    /// @param _index Index of the milestone
+    /// @notice Disburses an approved milestone tranche to the campaign creator
+    /// @param _index Index of the milestone tranche to release
     function disburseMilestone(uint256 _index) external onlyOwner nonReentrant {
         if (_index >= milestones.length) revert MilestoneNotFound();
         if (totalRaised < goal) revert CannotWithdrawYet();
@@ -206,7 +226,7 @@ contract Crowdfunding is ReentrancyGuard {
         uint256 trancheAmount = (totalRaised * m.percentage) / 10000;
         totalDisbursed += trancheAmount;
 
-        // If all milestones disbursed, mark withdrawn
+        // Mark campaign fully withdrawn if this was the last pending tranche
         bool allDisbursed = true;
         for (uint256 i = 0; i < milestones.length; i++) {
             if (!milestones[i].disbursed) {
@@ -218,6 +238,7 @@ contract Crowdfunding is ReentrancyGuard {
             withdrawn = true;
         }
 
+        // External transfer after state updates
         (bool success, ) = owner.call{value: trancheAmount}("");
         if (!success) revert TransferFailed();
 

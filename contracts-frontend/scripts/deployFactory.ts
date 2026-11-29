@@ -1,10 +1,14 @@
 import { ethers } from "hardhat";
 
+/**
+ * @notice Deploys CrowdfundingFactory and provisions the initial Genesis campaign vault on Sepolia.
+ */
 async function main() {
   const [deployer] = await ethers.getSigners();
   console.log("-----------------------------------------");
   console.log("Deploying CrowdfundingFactory with account:", deployer.address);
 
+  // 1. Deploy Factory Registry
   const CrowdfundingFactory = await ethers.getContractFactory("CrowdfundingFactory");
   const factory = await CrowdfundingFactory.deploy();
   await factory.waitForDeployment();
@@ -12,7 +16,7 @@ async function main() {
   const factoryAddress = await factory.getAddress();
   console.log("CrowdfundingFactory deployed to:", factoryAddress);
 
-  // Deploy an initial Genesis campaign through the factory
+  // 2. Provision Genesis Campaign through Factory
   console.log("Creating Genesis Campaign...");
   const GOAL = ethers.parseEther("0.05");
   const DURATION_DAYS = 30;
