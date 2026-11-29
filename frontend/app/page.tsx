@@ -46,6 +46,7 @@ export default function Home() {
   const {
     account,
     isWrongNetwork,
+    isConfigured,
     activeContractAddress,
     campaignTitle,
     campaignDescription,
@@ -125,6 +126,28 @@ export default function Home() {
       />
 
       <main>
+        {/* Missing Contract Configuration Warning */}
+        {!isConfigured && (
+          <div
+            style={{
+              padding: 14,
+              marginBottom: 20,
+              borderRadius: "var(--radius)",
+              background: "oklch(0.6 0.15 27 / 10%)",
+              border: "1px solid oklch(0.6 0.15 27 / 30%)",
+              color: "var(--destructive)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              fontSize: 13,
+            }}
+          >
+            <span>
+              <strong>Configuration Notice:</strong> No smart contract address configured in environment variables. Please set <code>NEXT_PUBLIC_FACTORY_ADDRESS</code> or <code>NEXT_PUBLIC_CONTRACT_ADDRESS</code>.
+            </span>
+          </div>
+        )}
+
         {/* Wrong Network Warning */}
         {isWrongNetwork && (
           <div

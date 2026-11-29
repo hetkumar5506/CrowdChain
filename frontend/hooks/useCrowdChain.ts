@@ -98,7 +98,9 @@ export function useCrowdChain() {
   const [txHash, setTxHash] = useState<string | null>(null);
 
   const isConfigured = Boolean(
-    activeContractAddress && activeContractAddress.startsWith("0x") && activeContractAddress.length === 42
+    (FACTORY_ADDRESS && FACTORY_ADDRESS.startsWith("0x") && FACTORY_ADDRESS.length === 42) ||
+    (DEFAULT_CONTRACT_ADDRESS && DEFAULT_CONTRACT_ADDRESS.startsWith("0x") && DEFAULT_CONTRACT_ADDRESS.length === 42) ||
+    (activeContractAddress && activeContractAddress.startsWith("0x") && activeContractAddress.length === 42)
   );
 
   const getProvider = useCallback((): ethers.Provider => {
@@ -684,6 +686,7 @@ export function useCrowdChain() {
     account,
     signer,
     isWrongNetwork,
+    isConfigured,
     activeContractAddress,
     campaignTitle,
     campaignDescription,
