@@ -57,7 +57,9 @@ export function CreateCampaignModal({
           style={{
             maxWidth: 480,
             width: "100%",
-            padding: 24,
+            maxHeight: "90vh",
+            overflowY: "auto",
+            padding: "20px 20px 24px",
             boxShadow: "0 20px 25px -5px oklch(0 0 0 / 30%)",
           }}
         >

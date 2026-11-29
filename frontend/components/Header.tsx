@@ -74,13 +74,14 @@ export function Header({
                     position: "absolute",
                     right: 0,
                     marginTop: 8,
-                    width: 260,
+                    width: "min(280px, calc(100vw - 32px))",
                     padding: 14,
                     borderRadius: "var(--radius)",
                     border: "1px solid var(--border)",
                     background: "var(--card)",
                     zIndex: 50,
                     fontSize: 12,
+                    boxShadow: "0 10px 25px -5px oklch(0 0 0 / 25%)",
                   }}
                 >
                   <div style={{ marginBottom: 10 }}>

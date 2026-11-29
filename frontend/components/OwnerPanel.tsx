@@ -24,14 +24,16 @@ export function OwnerPanel({
   return (
     <section className="card">
       <div
+        className="owner-panel-content"
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 16,
+          flexWrap: "wrap",
         }}
       >
-        <div>
+        <div style={{ minWidth: 200, flex: 1 }}>
           <h3
             style={{
               fontFamily: "var(--font-display), var(--body)",
@@ -58,7 +60,7 @@ export function OwnerPanel({
           whileTap={{ scale: 0.98 }}
           onClick={handleWithdraw}
           disabled={txLoading || !contractGoalReached || contractWithdrawn}
-          className="primary-btn"
+          className="primary-btn owner-withdraw-btn"
           style={{ flexShrink: 0 }}
         >
           <MoneyWithdraw size={15} />

@@ -13,7 +13,7 @@ interface ActivityFeedProps {
 export function ActivityFeed({ events, loading, campaignAddress }: ActivityFeedProps) {
   return (
     <section className="card" style={{ marginTop: 24, padding: "20px 24px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+      <div className="activity-feed-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
         <div>
           <h3
             style={{
@@ -44,6 +44,7 @@ export function ActivityFeed({ events, loading, campaignAddress }: ActivityFeedP
               display: "inline-flex",
               alignItems: "center",
               gap: 4,
+              flexShrink: 0,
             }}
           >
             <span>All Contract Events</span>
@@ -74,6 +75,7 @@ export function ActivityFeed({ events, loading, campaignAddress }: ActivityFeedP
           {events.map((ev) => (
             <div
               key={ev.id}
+              className="activity-event-row"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -83,9 +85,11 @@ export function ActivityFeed({ events, loading, campaignAddress }: ActivityFeedP
                 background: "var(--card)",
                 border: "1px solid var(--border)",
                 fontSize: 12,
+                gap: 8,
+                flexWrap: "wrap",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
                 {ev.type === "contribution" ? (
                   <span style={{ color: "var(--primary)" }}>
                     <CheckCircle size={15} />
@@ -118,7 +122,7 @@ export function ActivityFeed({ events, loading, campaignAddress }: ActivityFeedP
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
                 <span style={{ fontSize: 11, color: "var(--muted-foreground)" }}>
                   Block #{ev.blockNumber}
                 </span>

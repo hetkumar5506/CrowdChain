@@ -184,6 +184,43 @@ body {
   margin-bottom: 20px;
 }
 
+@media (max-width: 640px) {
+  .site-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .head-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .card {
+    padding: 16px;
+  }
+  .card-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .stat-strip {
+    margin: 16px -16px;
+  }
+  .stat-cell {
+    padding: 14px 16px;
+  }
+  .page {
+    padding: 24px 14px 48px;
+  }
+  .accordion-content-inner {
+    padding: 0 0 16px 20px;
+  }
+  .owner-withdraw-btn,
+  .refund-btn {
+    width: 100%;
+  }
+}
+
 .card-title {
   font-family: var(--font-display), var(--body);
   font-size: 18px;
@@ -247,6 +284,7 @@ body {
   }
   .stat-cell:nth-child(4) {
     border-top: 1px solid var(--border);
+    border-right: none;
   }
 }
 
@@ -255,11 +293,11 @@ body {
     grid-template-columns: 1fr;
   }
   .stat-cell {
-    border-right: none;
-    border-top: 1px solid var(--border);
+    border-right: none !important;
+    border-top: 1px solid var(--border) !important;
   }
   .stat-cell:first-child {
-    border-top: none;
+    border-top: none !important;
   }
 }
 
@@ -305,6 +343,16 @@ body {
   display: flex;
   gap: 10px;
   margin-top: 14px;
+}
+
+@media (max-width: 480px) {
+  .form-row {
+    flex-direction: column;
+  }
+  .form-row .primary-btn {
+    width: 100%;
+    height: 42px;
+  }
 }
 
 .input-container {
@@ -361,6 +409,15 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .preset-chips-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
 }
 
 .preset-chip {

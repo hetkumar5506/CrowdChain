@@ -129,32 +129,32 @@ export function VaultCard({
       {/* Metric 4-Cell Strip */}
       <div className="stat-strip">
         <div className="stat-cell">
-          <span className="stat-label">Raised</span>
-          <div className="stat-value">
+          <span className="stat-lbl">Raised</span>
+          <div className="stat-val">
             <span>{formatEth(contractRaised)}</span>
-            <span className="stat-unit">/ {formatEth(contractGoal)} ETH</span>
+            <span className="stat-sub"> / {formatEth(contractGoal)} ETH</span>
           </div>
         </div>
 
         <div className="stat-cell">
-          <span className="stat-label">Funded</span>
-          <div className="stat-value">
+          <span className="stat-lbl">Funded</span>
+          <div className="stat-val" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <Target size={16} style={{ color: "var(--primary)" }} />
             <span>{contractPercentage.toFixed(1)}%</span>
           </div>
         </div>
 
         <div className="stat-cell">
-          <span className="stat-label">Time Remaining</span>
-          <div className="stat-value">
+          <span className="stat-lbl">Time Remaining</span>
+          <div className="stat-val" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <TimeIcon size={16} style={{ color: "var(--muted-foreground)" }} />
             <span>{formatCountdown(contractTimeLeft)}</span>
           </div>
         </div>
 
         <div className="stat-cell">
-          <span className="stat-label">Creator</span>
-          <div className="stat-value">
+          <span className="stat-lbl">Creator</span>
+          <div className="stat-val" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <Crown size={15} style={{ color: "var(--primary)" }} />
             <a
               href={`https://sepolia.etherscan.io/address/${contractOwner}`}
@@ -176,7 +176,7 @@ export function VaultCard({
       </div>
 
       {/* Progress Bar */}
-      <div className="bar-track">
+      <div className="bar">
         <div
           className="bar-fill"
           style={{ width: `${Math.min(100, contractPercentage)}%` }}
@@ -186,6 +186,7 @@ export function VaultCard({
       {/* Action / Contribution Form */}
       {isRefundAvailable ? (
         <div
+          className="refund-banner"
           style={{
             marginTop: 20,
             padding: 16,
@@ -196,9 +197,10 @@ export function VaultCard({
             alignItems: "center",
             justifyContent: "space-between",
             gap: 12,
+            flexWrap: "wrap",
           }}
         >
-          <div>
+          <div style={{ minWidth: 200, flex: 1 }}>
             <strong style={{ fontSize: 14, color: "var(--foreground)" }}>
               Campaign Target Not Met
             </strong>
@@ -212,7 +214,7 @@ export function VaultCard({
             whileTap={{ scale: 0.98 }}
             onClick={handleRefund}
             disabled={txLoading}
-            className="primary-btn"
+            className="primary-btn refund-btn"
             style={{ flexShrink: 0 }}
           >
             <MoneyWithdraw size={15} />
