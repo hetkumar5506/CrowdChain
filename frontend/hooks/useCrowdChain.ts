@@ -143,9 +143,12 @@ export function useCrowdChain() {
 
       setAllCampaigns(formatted);
 
-      // If active address isn't set yet, default to first factory campaign
+      // Default to the latest active campaign if active address isn't set yet
       if (!activeContractAddress && formatted.length > 0) {
-        setActiveContractAddress(formatted[0].campaignAddress);
+        const latest = formatted[formatted.length - 1];
+        setActiveContractAddress(latest.campaignAddress);
+        loadPublicCampaignData(latest.campaignAddress);
+        loadActivityFeed(latest.campaignAddress);
       }
     } catch (e) {
       console.warn("Factory fetch error:", e);

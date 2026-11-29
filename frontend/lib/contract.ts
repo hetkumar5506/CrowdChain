@@ -4,8 +4,8 @@
  * Addresses are configured via build-time environment variables with safe defaults.
  */
 
-export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || "") as `0x${string}` | string;
-export const FACTORY_ADDRESS = (process.env.NEXT_PUBLIC_FACTORY_ADDRESS || "") as `0x${string}` | string;
+export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || "0xe3ee98BB30229458c0e05Dc0F7fDa3FE0Ce01380") as `0x${string}` | string;
+export const FACTORY_ADDRESS = (process.env.NEXT_PUBLIC_FACTORY_ADDRESS || "0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B") as `0x${string}` | string;
 
 export const CONTRACT_ABI = [
   {

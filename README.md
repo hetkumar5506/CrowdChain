@@ -27,6 +27,7 @@ Experience CrowdChain in action directly in your browser:
 
 - **Live Production App:** [https://crowd-chain-blond.vercel.app/](https://crowd-chain-blond.vercel.app/)
 - **Verified Factory Contract (Sepolia):** [`0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B`](https://sepolia.etherscan.io/address/0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B#code)
+- **Active Campaign Vault (Sepolia):** [`0xe3ee98BB30229458c0e05Dc0F7fDa3FE0Ce01380`](https://sepolia.etherscan.io/address/0xe3ee98BB30229458c0e05Dc0F7fDa3FE0Ce01380#code)
 - **Genesis Campaign Contract (Sepolia):** [`0x1558315F8576027f7ceEE6E762447Eb5109c5a93`](https://sepolia.etherscan.io/address/0x1558315F8576027f7ceEE6E762447Eb5109c5a93#code)
 - **Creator / Deployer Wallet:** `0x5893ddA3bEdB7fC7Eb0F0d65BFd488c60CA4F718`
 
