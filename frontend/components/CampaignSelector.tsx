@@ -7,20 +7,26 @@ import { CampaignSummary, formatEth } from "@/hooks/useCrowdChain";
 interface CampaignSelectorProps {
   campaigns: CampaignSummary[];
   activeAddress: string;
-  onSelect: (addr: string) => void;
+  onOpenDrawer: () => void;
   onOpenCreateModal: () => void;
-  loading: boolean;
+  loading?: boolean;
 }
 
-// --- CampaignSelector Component ---
-// Switcher bar listing deployed campaigns from the Factory contract, with a trigger
-// to open the campaign creation modal.
+/**
+ * @notice Compact trigger bar displaying active campaign title and a button to open
+ * the full slide-over Campaign Drawer. Saves horizontal viewport space while supporting
+ * dozens of live or completed campaigns.
+ */
 export function CampaignSelector({
   campaigns,
   activeAddress,
-  onSelect,
+  onOpenDrawer,
   onOpenCreateModal,
-}: Omit<CampaignSelectorProps, "loading">) {
+}: CampaignSelectorProps) {
+  const activeCampaign = campaigns.find(
+    (c) => c.campaignAddress.toLowerCase() === activeAddress.toLowerCase()
+  );
+
   return (
     <div
       style={{
@@ -32,32 +38,76 @@ export function CampaignSelector({
         flexWrap: "wrap",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-          Campaigns ({campaigns.length}):
-        </span>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        {/* Clickable Drawer Trigger Pill */}
+        <button
+          type="button"
+          onClick={onOpenDrawer}
+          className="preset-chip"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "5px 12px",
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: "pointer",
+            background: "var(--card-subtle, oklch(var(--card-lch) / 50%))",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--radius)",
+            transition: "all 0.15s ease",
+          }}
+          title="Click to browse all campaigns"
+        >
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 700,
+              color: "var(--muted-foreground)",
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+            }}
+          >
+            Campaigns ({campaigns.length})
+          </span>
 
-        {campaigns.map((c) => {
-          const isSelected = c.campaignAddress.toLowerCase() === activeAddress.toLowerCase();
-          return (
-            <button
-              key={c.campaignAddress}
-              type="button"
-              onClick={() => onSelect(c.campaignAddress)}
-              className={`preset-chip ${isSelected ? "active" : ""}`}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "4px 10px",
-                fontSize: 12,
-              }}
-            >
-              <span>{c.title}</span>
-              <span style={{ opacity: 0.7, fontSize: 10 }}>({formatEth(c.goal)} ETH)</span>
-            </button>
-          );
-        })}
+          <span
+            style={{
+              width: 1,
+              height: 12,
+              background: "var(--border)",
+              display: "inline-block",
+            }}
+          />
+
+          <span
+            style={{
+              color: "var(--primary)",
+              maxWidth: 220,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {activeCampaign ? activeCampaign.title : "Select Campaign"}
+          </span>
+
+          {activeCampaign && (
+            <span style={{ opacity: 0.7, fontSize: 10 }}>
+              ({formatEth(activeCampaign.goal)} ETH)
+            </span>
+          )}
+
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            style={{ opacity: 0.6, marginLeft: 2 }}
+          >
+            <path d="M4.646 6.646a.5.5 0 0 1 .708 0L8 9.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z" />
+          </svg>
+        </button>
       </div>
 
       <button

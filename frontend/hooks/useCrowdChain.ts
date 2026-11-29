@@ -143,12 +143,12 @@ export function useCrowdChain() {
 
       setAllCampaigns(formatted);
 
-      // Default to the latest active campaign if active address isn't set yet
+      // Default to the original primary campaign (Genesis) so visitors see established history first
       if (!activeContractAddress && formatted.length > 0) {
-        const latest = formatted[formatted.length - 1];
-        setActiveContractAddress(latest.campaignAddress);
-        loadPublicCampaignData(latest.campaignAddress);
-        loadActivityFeed(latest.campaignAddress);
+        const genesisOrFirst = formatted[0];
+        setActiveContractAddress(genesisOrFirst.campaignAddress);
+        loadPublicCampaignData(genesisOrFirst.campaignAddress);
+        loadActivityFeed(genesisOrFirst.campaignAddress);
       }
     } catch (e) {
       console.warn("Factory fetch error:", e);
@@ -405,6 +405,15 @@ export function useCrowdChain() {
     loadActivityFeed(campaignAddress);
     if (account) {
       loadUserData(account, campaignAddress);
+    }
+
+    const matched = allCampaigns.find(
+      (c) => c.campaignAddress.toLowerCase() === campaignAddress.toLowerCase()
+    );
+    if (matched) {
+      toast.info(`Switched view to "${matched.title}" (${formatEth(matched.goal)} ETH)`, {
+        title: "Campaign Selected",
+      });
     }
   };
 

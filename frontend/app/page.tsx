@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { VaultCard } from "@/components/VaultCard";
 import { OwnerPanel } from "@/components/OwnerPanel";
 import { CampaignSelector } from "@/components/CampaignSelector";
+import { CampaignDrawer } from "@/components/CampaignDrawer";
 import { CreateCampaignModal } from "@/components/CreateCampaignModal";
 import { ActivityFeed } from "@/components/ActivityFeed";
 
@@ -82,6 +83,7 @@ export default function Home() {
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCampaignDrawerOpen, setIsCampaignDrawerOpen] = useState(false);
 
   const goalNum = parseFloat(contractGoal) || 0.05;
   const raisedNum = parseFloat(contractRaised) || 0;
@@ -175,7 +177,7 @@ export default function Home() {
           <CampaignSelector
             campaigns={allCampaigns}
             activeAddress={activeContractAddress}
-            onSelect={selectCampaign}
+            onOpenDrawer={() => setIsCampaignDrawerOpen(true)}
             onOpenCreateModal={() => setIsCreateModalOpen(true)}
           />
         )}
@@ -254,6 +256,16 @@ export default function Home() {
           </div>
         </footer>
       </main>
+
+      {/* Campaign Slide-Over Drawer */}
+      <CampaignDrawer
+        isOpen={isCampaignDrawerOpen}
+        onClose={() => setIsCampaignDrawerOpen(false)}
+        campaigns={allCampaigns}
+        activeAddress={activeContractAddress}
+        onSelect={selectCampaign}
+        onOpenCreateModal={() => setIsCreateModalOpen(true)}
+      />
 
       {/* Create Campaign Modal */}
       <CreateCampaignModal
