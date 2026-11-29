@@ -1,6 +1,9 @@
 /**
- * Custom Error selector map for Crowdfunding.sol
+ * @file errorParser.ts
+ * @notice Decodes 4-byte EVM custom error selectors and RPC rejection reasons
+ * into actionable, user-friendly UI error notifications.
  */
+
 export const ERROR_MAP: Record<string, { title: string; message: string }> = {
   "0x6507689f": {
     title: "Funds Already Withdrawn",

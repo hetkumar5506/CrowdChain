@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sun, Moon, Wallet, Logout, Link } from "reicon-react";
+import { Sun, Moon, Logout, Link, Wallet } from "reicon-react";
 import { formatEth } from "@/hooks/useCrowdChain";
 
 interface HeaderProps {

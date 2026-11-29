@@ -12,6 +12,9 @@ interface CampaignSelectorProps {
   loading: boolean;
 }
 
+// --- CampaignSelector Component ---
+// Switcher bar listing deployed campaigns from the Factory contract, with a trigger
+// to open the campaign creation modal.
 export function CampaignSelector({
   campaigns,
   activeAddress,

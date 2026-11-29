@@ -40,6 +40,9 @@ interface VaultCardProps {
   remainingToGoal: number;
 }
 
+// --- VaultCard Component ---
+// Primary campaign view displaying raised funds, goal progress, countdown timer,
+// contribution input form, and refund trigger when applicable.
 export function VaultCard({
   title,
   description,

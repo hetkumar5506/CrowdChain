@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Add, X } from "reicon-react";
+import { X, Add } from "reicon-react";
 
 interface CreateCampaignModalProps {
   isOpen: boolean;

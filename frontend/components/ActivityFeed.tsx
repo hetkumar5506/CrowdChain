@@ -10,6 +10,9 @@ interface ActivityFeedProps {
   campaignAddress: string;
 }
 
+// --- ActivityFeed Component ---
+// Live event feed querying on-chain logs (contributions, withdrawals, refunds)
+// directly from Sepolia with clickable block explorer transaction links.
 export function ActivityFeed({ events, loading, campaignAddress }: ActivityFeedProps) {
   return (
     <section className="card" style={{ marginTop: 24, padding: "20px 24px" }}>

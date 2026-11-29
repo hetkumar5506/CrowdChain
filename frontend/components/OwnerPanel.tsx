@@ -12,6 +12,9 @@ interface OwnerPanelProps {
   handleWithdraw: () => void;
 }
 
+// --- OwnerPanel Component ---
+// Admin action panel rendered exclusively for the campaign owner to disburse
+// raised vault funds once the target funding goal has been met.
 export function OwnerPanel({
   isOwner,
   txLoading,

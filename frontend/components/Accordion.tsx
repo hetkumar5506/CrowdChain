@@ -17,6 +17,8 @@ interface AccordionProps {
   allowMultiple?: boolean;
 }
 
+// --- Accordion Component ---
+// Accessible animated accordion for FAQ and informational disclosures.
 export function Accordion({
   items,
   defaultOpenId = "01",

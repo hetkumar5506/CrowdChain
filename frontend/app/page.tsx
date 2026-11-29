@@ -114,7 +114,6 @@ export default function Home() {
 
   return (
     <div className="page">
-      {/* 1. HEADER */}
       <Header
         account={account}
         myContribution={myContribution}
@@ -125,7 +124,6 @@ export default function Home() {
       />
 
       <main>
-        {/* Missing Contract Configuration Warning */}
         {!isConfigured && (
           <div
             style={{
@@ -147,7 +145,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* Wrong Network Warning */}
         {isWrongNetwork && (
           <div
             style={{
@@ -174,7 +171,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* Campaign Factory Switcher */}
         {allCampaigns.length > 0 && (
           <CampaignSelector
             campaigns={allCampaigns}
@@ -184,7 +180,6 @@ export default function Home() {
           />
         )}
 
-        {/* 2. CROWDFUNDING VAULT CARD */}
         <VaultCard
           title={campaignTitle}
           description={campaignDescription}
@@ -210,7 +205,6 @@ export default function Home() {
           remainingToGoal={remainingToGoal}
         />
 
-        {/* 3. OWNER DISBURSAL PANEL */}
         <OwnerPanel
           isOwner={isOwner}
           txLoading={txLoading}
@@ -219,20 +213,17 @@ export default function Home() {
           handleWithdraw={handleWithdraw}
         />
 
-        {/* 4. ACTIVITY FEED */}
         <ActivityFeed
           events={activityEvents}
           loading={activityLoading}
           campaignAddress={activeContractAddress}
         />
 
-        {/* 5. PROTOCOL MECHANICS ACCORDION */}
         <section className="how">
           <h3 className="how-title">Protocol Mechanics</h3>
           <Accordion items={PROTOCOL_MECHANICS} defaultOpenId="01" />
         </section>
 
-        {/* 6. FOOTER */}
         <footer className="foot">
           <span>Solidity • Hardhat • Ethers.js • Next.js</span>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>

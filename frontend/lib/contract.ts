@@ -1,3 +1,9 @@
+/**
+ * @file contract.ts
+ * @notice Exports deployed smart contract addresses and full application ABIs.
+ * Addresses are configured via build-time environment variables with safe defaults.
+ */
+
 export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || "") as `0x${string}` | string;
 export const FACTORY_ADDRESS = (process.env.NEXT_PUBLIC_FACTORY_ADDRESS || "") as `0x${string}` | string;
 

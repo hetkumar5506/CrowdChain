@@ -1,3 +1,9 @@
+/**
+ * @file useCrowdChain.ts
+ * @notice Primary Web3 state orchestrator managing multi-RPC failover,
+ * wallet and network lifecycles, and on-chain contract transactions.
+ */
+
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -9,6 +15,7 @@ import { parseContractError } from "@/lib/errorParser";
 export const SEPOLIA_CHAIN_ID = "0xaa36a7";
 export const SEPOLIA_CHAIN_ID_DECIMAL = 11155111;
 
+// Multi-RPC failover endpoints queried in sequential order
 export const RPC_ENDPOINTS = [
   process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL,
   "https://ethereum-sepolia-rpc.publicnode.com",
@@ -114,6 +121,7 @@ export function useCrowdChain() {
     return new ethers.JsonRpcProvider(RPC_ENDPOINTS[0]);
   }, []);
 
+  // --- Campaign Data Loading ---
   // 1. Load Campaign Registry from Factory
   const loadFactoryCampaigns = useCallback(async () => {
     if (!FACTORY_ADDRESS || !FACTORY_ADDRESS.startsWith("0x")) return;
@@ -204,7 +212,8 @@ export function useCrowdChain() {
     setDataLoading(false);
   }, [activeContractAddress]);
 
-  // 3. Load On-Chain Activity Feed (ContributionReceived, FundsWithdrawn, RefundClaimed)
+  // --- Event-Driven Activity Feed ---
+  // Query on-chain events (ContributionReceived, FundsWithdrawn, RefundClaimed)
   const loadActivityFeed = useCallback(async (targetAddress?: string) => {
     const addr = targetAddress || activeContractAddress;
     if (!addr || !addr.startsWith("0x")) return;
@@ -294,6 +303,7 @@ export function useCrowdChain() {
     [activeContractAddress, getProvider]
   );
 
+  // --- Wallet & Network Lifecycle ---
   const checkNetwork = async (browserProvider: ethers.BrowserProvider) => {
     try {
       const network = await browserProvider.getNetwork();
@@ -394,6 +404,8 @@ export function useCrowdChain() {
       loadUserData(account, campaignAddress);
     }
   };
+
+  // --- Contract Mutations (Create, Contribute, Withdraw, Refund) ---
 
   // Create Campaign via Factory
   const handleCreateCampaign = async (
