@@ -30,6 +30,7 @@ contract Crowdfunding is ReentrancyGuard {
     error InvalidMilestonePercentages();
     error OnlyContributorsCanVote();
     error MilestoneVotingNotActive();
+    error MilestoneNotApproved();
     error CannotChangeTokenAfterContributions();
 
     struct Milestone {
@@ -179,16 +180,18 @@ contract Crowdfunding is ReentrancyGuard {
         emit ContributionReceived(msg.sender, msg.value, totalRaised);
     }
 
-    /// @notice Disburses entire vault balance in one lump sum if goal is reached
+    /// @notice Disburses remaining vault balance in one lump sum if goal is reached
     /// @dev Enforces checks-effects-interactions: sets withdrawn flag before calling owner
     function withdraw() external onlyOwner nonReentrant {
         if (totalRaised < goal) revert CannotWithdrawYet();
         if (withdrawn) revert AlreadyWithdrawn();
-        if (totalRaised == 0) revert NothingToWithdraw();
+
+        uint256 amount = totalRaised - totalDisbursed;
+        if (amount == 0) revert NothingToWithdraw();
 
         // Effect before interaction
+        totalDisbursed = totalRaised;
         withdrawn = true;
-        uint256 amount = totalRaised;
 
         (bool success, ) = owner.call{value: amount}("");
         if (!success) revert TransferFailed();
@@ -221,6 +224,7 @@ contract Crowdfunding is ReentrancyGuard {
 
         Milestone storage m = milestones[_index];
         if (m.disbursed) revert MilestoneAlreadyDisbursed();
+        if (m.approvals == 0) revert MilestoneNotApproved();
 
         m.disbursed = true;
         uint256 trancheAmount = (totalRaised * m.percentage) / 10000;

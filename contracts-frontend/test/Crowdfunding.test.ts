@@ -289,6 +289,39 @@ describe("CrowdChain Smart Contract - Comprehensive Test Suite", function () {
         crowdfunding.connect(owner).disburseMilestone(0)
       ).to.be.revertedWithCustomError(crowdfunding, "MilestoneAlreadyDisbursed");
     });
+
+    it("Should revert disburseMilestone if milestone is not approved by any contributor", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("1.0") });
+      // Milestone 0 has 0 approvals
+      await expect(
+        crowdfunding.connect(owner).disburseMilestone(0)
+      ).to.be.revertedWithCustomError(crowdfunding, "MilestoneNotApproved");
+    });
+
+    it("Should disburse remaining balance via withdraw() after partial milestone release", async function () {
+      await crowdfunding.connect(contributor1).contribute({ value: ethers.parseEther("1.0") });
+      await crowdfunding.connect(contributor1).approveMilestone(0);
+
+      // Disburse milestone 0 (30% = 0.3 ETH)
+      await crowdfunding.connect(owner).disburseMilestone(0);
+      expect(await crowdfunding.totalDisbursed()).to.equal(ethers.parseEther("0.3"));
+
+      // Now withdraw() the remaining balance (70% = 0.7 ETH)
+      const balanceBefore = await ethers.provider.getBalance(owner.address);
+      const tx = await crowdfunding.connect(owner).withdraw();
+      const receipt = await tx.wait();
+      const gas = receipt!.gasUsed * receipt!.gasPrice;
+
+      const balanceAfter = await ethers.provider.getBalance(owner.address);
+      expect(balanceAfter).to.equal(balanceBefore + ethers.parseEther("0.7") - gas);
+      expect(await crowdfunding.withdrawn()).to.be.true;
+      expect(await crowdfunding.totalDisbursed()).to.equal(ethers.parseEther("1.0"));
+
+      // Second withdraw() reverts with AlreadyWithdrawn
+      await expect(
+        crowdfunding.connect(owner).withdraw()
+      ).to.be.revertedWithCustomError(crowdfunding, "AlreadyWithdrawn");
+    });
   });
 
   describe("7. ERC-721 Soulbound Supporter Badges", function () {
