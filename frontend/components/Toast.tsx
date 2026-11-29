@@ -114,7 +114,7 @@ function ToasterContainer({
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      className="fixed bottom-5 left-0 right-0 sm:left-auto sm:right-5 mx-auto sm:mx-0 z-50 flex flex-col items-center sm:items-end gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
     >
       <AnimatePresence mode="sync">
         {toasts.map((t) => (

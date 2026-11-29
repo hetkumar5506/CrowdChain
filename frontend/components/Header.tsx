@@ -30,7 +30,7 @@ export function Header({
           <h1 className="wordmark">CrowdChain</h1>
           <span className="brand-tag">Sepolia</span>
         </div>
-        <p className="tagline">Decentralized Trustless Crowdfunding Protocol</p>
+        <p className="tagline">Decentralized Verifiable Crowdfunding Protocol</p>
       </div>
 
       <div className="head-actions">

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "CrowdChain | Decentralized Crowdfunding Protocol",
     description:
-      "A trustless, non-custodial crowdfunding platform with autonomous escrow vaults, milestone releases, and backer refund guarantees on Ethereum Sepolia.",
+      "A verifiable, non-custodial crowdfunding platform with autonomous escrow vaults, milestone releases, and backer refund guarantees on Ethereum Sepolia.",
     url: "https://crowd-chain-blond.vercel.app",
     siteName: "CrowdChain",
     images: [
