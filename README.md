@@ -15,7 +15,7 @@
   Featuring OpenZeppelin reentrancy-hardened smart contracts, contributor refunds, multi-RPC fallback telemetry, and a high-contrast, zero-bloat interface engineered with pure semantic CSS tokens and Space Grotesk typography.
 </p>
 
-[🚀 Live dApp Demo](https://crowd-chain-blond.vercel.app/) • [Verified Contract (Sepolia Etherscan)](https://sepolia.etherscan.io/address/0xa937f6380304455FA37189A090238d4B2E2CA128#code) • [Quick Start](#-quick-start) • [Architecture](#-system-architecture)
+[🚀 Live dApp Demo](https://crowd-chain-blond.vercel.app/) • [Verified Contract (Sepolia Etherscan)](https://sepolia.etherscan.io/address/0xc530e1eb03228ee9f3414B289200b0a5D4DBD44B#code) • [Quick Start](#-quick-start) • [Architecture](#-system-architecture)
 
 </div>
 

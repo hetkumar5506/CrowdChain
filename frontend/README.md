@@ -35,11 +35,14 @@ frontend/
 │   ├── layout.tsx          # Space Grotesk font configuration & ToastProvider root
 │   └── page.tsx            # Clean controller layout orchestrating modular components
 ├── components/
-│   ├── Accordion.tsx       # Animated Protocol Mechanics accordion component
-│   ├── Header.tsx          # App header with brand tag, theme toggle, and wallet status
-│   ├── VaultCard.tsx       # Live vault metrics, progress bar, refund state, and preset chips
-│   ├── OwnerPanel.tsx      # Verified creator disbursal controls
-│   └── Toast.tsx           # Floating toast notification system with Etherscan links
+│   ├── Accordion.tsx           # Animated Protocol Mechanics accordion component
+│   ├── ActivityFeed.tsx        # Event-driven live activity feed querying on-chain logs
+│   ├── CampaignSelector.tsx    # Multi-campaign switcher from CrowdfundingFactory
+│   ├── CreateCampaignModal.tsx # Modal for deploying new crowdfunding campaigns
+│   ├── Header.tsx              # App header with brand tag, theme toggle, and wallet status
+│   ├── VaultCard.tsx           # Live vault metrics, progress bar, refund state, and preset chips
+│   ├── OwnerPanel.tsx          # Verified creator disbursal controls
+│   └── Toast.tsx               # Floating toast notification system with Etherscan links
 ├── hooks/
 │   └── useCrowdChain.ts    # Web3 state machine, wallet lifecycle & multi-RPC failover
 ├── lib/
