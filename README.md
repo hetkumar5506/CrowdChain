@@ -93,12 +93,15 @@ Traditional crowdfunding platforms suffer from centralized custody risks, high i
 ## ✨ Key Features & Protocol Upgrades
 
 - **Multi-Campaign Factory (`CrowdfundingFactory.sol`)**: Anyone can launch independent crowdfunding vaults directly through the UI. Campaigns are cataloged on-chain and creator-indexed.
+- **Slide-Over Campaign Drawer**: A responsive slide-over drawer triggered by a minimal `CAMPAIGNS (N)` capsule, organizing active and completed campaigns without layout clutter.
+- **Permanent Deterministic Wallet Avatars**: Unique Bauhaus/MetaMask-style vector identicons derived deterministically from the user's Ethereum address, paired with a `NavUser`-inspired account popover card.
 - **Milestone-Based Fund Releases**: Creators release escrow in 3 staged tranches (30% / 40% / 30%) with contributor quorum voting to eliminate exit-scams and rug pulls.
 - **Soulbound Supporter Badges (`CrowdChainBadge.sol`)**: ERC-721 non-transferable proof-of-support badges minted automatically to backers upon their first contribution.
 - **ERC-20 SafeERC20 Support**: Vaults support contributions in stablecoins (e.g., USDC, DAI) using OpenZeppelin's `SafeERC20` to eliminate cryptocurrency volatility risk.
 - **Event-Driven Activity Feed**: Real-time event queries (`ContributionReceived`, `FundsWithdrawn`, `RefundClaimed`) populate a live backer telemetry feed directly from on-chain logs with zero backend servers.
 - **Direct Web3 Contributions**: Native MetaMask integration allowing instant pledges with gas estimation and automated Sepolia chain switching.
 - **Multi-RPC Failover Engine**: Fault-tolerant client-side RPC rotation guaranteeing real-time contract reads across Alchemy, PublicNode, Tenderly, and 1RPC.
+- **Streamlined Status Indicators**: Clean, non-intrusive status dots (pulsing green for live campaigns, red for goal-reached or concluded vaults).
 - **Interactive Protocol Mechanics Accordion**: Smooth, accessible accordion component crafted with `framer-motion` and `reicon-react`.
 - **Owner Control Room**: Cryptographically gated interface for vault creators to execute milestone disbursements.
 - **Zero-Flash Dual Theme**: Instant Light & Dark mode switching powered by native `oklch` CSS variables without hydration flashes.
@@ -185,12 +188,14 @@ CrowdChain/
 │   ├── components/
 │   │   ├── Accordion.tsx            # Animated Protocol Mechanics accordion
 │   │   ├── ActivityFeed.tsx         # Real-time event log backer stream with Etherscan links
-│   │   ├── CampaignSelector.tsx     # Dropdown switcher for multi-campaign factory instances
+│   │   ├── CampaignDrawer.tsx       # Slide-over drawer organizing multi-campaign vaults
+│   │   ├── CampaignSelector.tsx     # Minimal capsule trigger bar for campaign browsing
 │   │   ├── CreateCampaignModal.tsx  # Modal form to launch new campaigns on-chain
 │   │   ├── Header.tsx               # Brand, dark/light toggle & connected wallet status
-│   │   ├── VaultCard.tsx            # Campaign metric strip, progress bar & preset input chips
 │   │   ├── OwnerPanel.tsx           # Creator disbursal controls with on-chain lock states
-│   │   └── Toast.tsx                # Animated floating notification toasts with Etherscan links
+│   │   ├── Toast.tsx                # Animated floating notification toasts with Etherscan links
+│   │   ├── VaultCard.tsx            # Campaign metric strip, progress bar, refund state & preset chips
+│   │   └── WalletAvatar.tsx         # Deterministic vector identicon generator for Ethereum addresses
 │   ├── hooks/
 │   │   └── useCrowdChain.ts         # Encapsulated Web3 state, factory indexing & event query filters
 │   ├── lib/

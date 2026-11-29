@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { Sun, Moon, Logout, Link, Wallet } from "reicon-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Sun, Moon, Logout, Link, Wallet, Copy, Check } from "reicon-react";
 import { formatEth } from "@/hooks/useCrowdChain";
+import { WalletAvatar } from "./WalletAvatar";
 
 interface HeaderProps {
   account: string;
@@ -22,6 +23,44 @@ export function Header({
   disconnectWallet,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on outside click or Escape key
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+
+    if (menuOpen) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("keydown", handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  const handleCopyAddress = async () => {
+    if (!account) return;
+    try {
+      await navigator.clipboard.writeText(account);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.warn("Copy error:", err);
+    }
+  };
 
   return (
     <header className="site-head">
@@ -34,6 +73,7 @@ export function Header({
       </div>
 
       <div className="head-actions">
+        {/* Dark/Light Theme Toggle */}
         <button
           type="button"
           onClick={toggleTheme}
@@ -44,138 +84,103 @@ export function Header({
         </button>
 
         {account ? (
-          <div style={{ position: "relative" }}>
+          <div ref={dropdownRef} style={{ position: "relative" }}>
+            {/* Connected Trigger Button: 36x36 Rounded-Square Avatar with Active Status Dot */}
             <button
               type="button"
               onClick={() => setMenuOpen(!menuOpen)}
-              className="wallet-btn"
+              className="wallet-avatar-btn"
+              aria-label="Open wallet menu"
+              aria-expanded={menuOpen}
+              title={`Connected: ${account}`}
             >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  background: "var(--primary)",
-                }}
-              />
-              <span className="font-mono-addr">
-                {account.slice(0, 6)}…{account.slice(-4)}
-              </span>
+              <WalletAvatar address={account} size={34} />
+              <span className="wallet-avatar-status" />
             </button>
 
+            {/* NavUser-Inspired Dropdown Popover Card */}
             {menuOpen && (
-              <>
-                <div
-                  style={{ position: "fixed", inset: 0, zIndex: 40 }}
-                  onClick={() => setMenuOpen(false)}
-                />
-                <div
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    marginTop: 8,
-                    width: "min(280px, calc(100vw - 32px))",
-                    padding: 14,
-                    borderRadius: "var(--radius)",
-                    border: "1px solid var(--border)",
-                    background: "var(--card)",
-                    zIndex: 50,
-                    fontSize: 12,
-                    boxShadow: "0 10px 25px -5px oklch(0 0 0 / 25%)",
-                  }}
-                >
-                  <div style={{ marginBottom: 10 }}>
-                    <span style={{ color: "var(--muted-foreground)", fontSize: 11 }}>
-                      Connected Wallet
-                    </span>
-                    <p
-                      className="font-mono-addr"
-                      style={{
-                        wordBreak: "break-all",
-                        userSelect: "all",
-                        marginTop: 2,
-                        color: "var(--foreground)",
-                      }}
-                    >
-                      {account}
-                    </p>
+              <div className="navuser-popover">
+                {/* Section 1: Header (Avatar, Address, Network) */}
+                <div className="navuser-header">
+                  <WalletAvatar address={account} size={32} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span className="navuser-address font-mono-addr">
+                        {account.slice(0, 6)}…{account.slice(-4)}
+                      </span>
+                      <span className="navuser-badge">Sepolia</span>
+                    </div>
+                    <span className="navuser-subtitle">Ethereum Testnet</span>
                   </div>
+                </div>
 
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      padding: "8px 0",
-                      borderTop: "1px solid var(--border)",
-                    }}
-                  >
-                    <span style={{ color: "var(--muted-foreground)" }}>Contributed:</span>
-                    <span
-                      style={{
-                        fontWeight: 600,
-                        fontVariantNumeric: "tabular-nums",
-                        color: "var(--foreground)",
-                      }}
-                    >
+                <div className="navuser-divider" />
+
+                {/* Section 2: Wallet Details */}
+                <div className="navuser-section">
+                  <div className="navuser-row">
+                    <span className="navuser-row-label">Contributed</span>
+                    <span className="navuser-row-value">
                       {formatEth(myContribution)} ETH
                     </span>
                   </div>
 
-                  <div
-                    style={{
-                      paddingTop: 8,
-                      borderTop: "1px solid var(--border)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 6,
-                    }}
+                  <button
+                    type="button"
+                    onClick={handleCopyAddress}
+                    className="navuser-action-btn"
                   >
-                    <a
-                      href={`https://sepolia.etherscan.io/address/${account}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        color: "var(--muted-foreground)",
-                        textDecoration: "none",
-                      }}
-                    >
-                      <Link size={13} />
-                      <span>View on Etherscan</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        disconnectWallet();
-                      }}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        padding: 0,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        color: "var(--destructive)",
-                        cursor: "pointer",
-                        fontSize: 12,
-                      }}
-                    >
-                      <Logout size={13} />
-                      <span>Disconnect</span>
-                    </button>
-                  </div>
+                    <span className="navuser-action-icon">
+                      {copied ? <Check size={14} style={{ color: "var(--primary)" }} /> : <Copy size={14} />}
+                    </span>
+                    <span style={{ color: copied ? "var(--primary)" : "var(--foreground)" }}>
+                      {copied ? "Address Copied!" : "Copy Address"}
+                    </span>
+                  </button>
                 </div>
-              </>
+
+                <div className="navuser-divider" />
+
+                {/* Section 3: External Links & Session Actions */}
+                <div className="navuser-section">
+                  <a
+                    href={`https://sepolia.etherscan.io/address/${account}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="navuser-action-btn"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="navuser-action-icon">
+                      <Link size={14} />
+                    </span>
+                    <span>View on Etherscan</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      disconnectWallet();
+                    }}
+                    className="navuser-action-btn navuser-disconnect"
+                  >
+                    <span className="navuser-action-icon">
+                      <Logout size={14} />
+                    </span>
+                    <span>Disconnect</span>
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         ) : (
+          /* Disconnected Trigger Button: Clean Rounded-Square */
           <button
             type="button"
             onClick={connectWallet}
             className="wallet-btn wallet-btn-primary"
+            style={{ borderRadius: "var(--radius)" }}
           >
             <Wallet size={15} />
             <span>Connect Wallet</span>

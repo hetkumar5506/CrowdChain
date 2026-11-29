@@ -37,12 +37,14 @@ frontend/
 ├── components/
 │   ├── Accordion.tsx           # Animated Protocol Mechanics accordion component
 │   ├── ActivityFeed.tsx        # Event-driven live activity feed querying on-chain logs
-│   ├── CampaignSelector.tsx    # Multi-campaign switcher from CrowdfundingFactory
+│   ├── CampaignDrawer.tsx      # Slide-over drawer organizing multi-campaign vaults
+│   ├── CampaignSelector.tsx    # Minimal capsule trigger bar for campaign browsing
 │   ├── CreateCampaignModal.tsx # Modal for deploying new crowdfunding campaigns
-│   ├── Header.tsx              # App header with brand tag, theme toggle, and wallet status
-│   ├── VaultCard.tsx           # Live vault metrics, progress bar, refund state, and preset chips
+│   ├── Header.tsx              # App header with brand tag, theme toggle, and NavUser wallet menu
 │   ├── OwnerPanel.tsx          # Verified creator disbursal controls
-│   └── Toast.tsx               # Floating toast notification system with Etherscan links
+│   ├── Toast.tsx               # Floating toast notification system with Etherscan links
+│   ├── VaultCard.tsx           # Live vault metrics, progress bar, refund state, and preset chips
+│   └── WalletAvatar.tsx        # Deterministic permanent vector identicon generator
 ├── hooks/
 │   └── useCrowdChain.ts    # Web3 state machine, wallet lifecycle & multi-RPC failover
 ├── lib/
