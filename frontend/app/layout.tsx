@@ -12,6 +12,31 @@ export const metadata: Metadata = {
   title: "CrowdChain | Decentralized Crowdfunding on Sepolia",
   description:
     "A decentralized, transparent crowdfunding platform powered by Ethereum smart contracts on Sepolia testnet.",
+  metadataBase: new URL("https://crowd-chain-blond.vercel.app"),
+  openGraph: {
+    title: "CrowdChain | Decentralized Crowdfunding Protocol",
+    description:
+      "A trustless, non-custodial crowdfunding platform with autonomous escrow vaults, milestone releases, and backer refund guarantees on Ethereum Sepolia.",
+    url: "https://crowd-chain-blond.vercel.app",
+    siteName: "CrowdChain",
+    images: [
+      {
+        url: "/icon.svg",
+        width: 256,
+        height: 256,
+        alt: "CrowdChain Logo",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "CrowdChain | Decentralized Crowdfunding on Sepolia",
+    description:
+      "Autonomous smart contract crowdfunding vaults on Ethereum Sepolia with milestone releases and on-chain backer receipts.",
+    images: ["/icon.svg"],
+  },
 };
 
 const themeScript = `
